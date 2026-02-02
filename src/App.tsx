@@ -16,8 +16,8 @@ import {
 import './App.css'
 import { io } from 'socket.io-client'
 
-// Connect to the local server (we will change this to Render URL later)
-const SOCKET_URL = 'http://localhost:3001'
+// Connect to the server (Production URL or fallback to localhost)
+const SOCKET_URL = import.meta.env.VITE_SOCKET_URL || 'http://localhost:3001'
 const socket = io(SOCKET_URL, { autoConnect: false })
 
 interface Song {
