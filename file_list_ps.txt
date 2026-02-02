@@ -1,0 +1,29 @@
+﻿ Volume in drive C is Windows-SSD
+ Volume Serial Number is DCF4-A7E1
+
+ Directory of C:\Users\sanket kumar sharma\OneDrive\Imports\music\public
+
+02-02-2026  13:59    <DIR>          .
+02-02-2026  14:07    <DIR>          ..
+02-02-2026  10:18         6,962,733 Apocalypse - Cigarettes After Sex.mp3
+02-02-2026  13:58           283,631 co2-cover.png
+02-02-2026  13:55           105,912 cold-mess-cover.png
+02-02-2026  13:11        11,753,391 Coldplay - Fix You (Official Video) - Coldplay.mp3
+02-02-2026  12:16         6,535,973 Coldplay - Yellow (Official Video).mp3
+02-02-2026  13:05         6,925,593 Dark Red - Steve Lacy.mp3
+02-02-2026  13:10         8,906,048 flora cash - You're Somebody Else (Lyric Video) - FloraCashVEVO.mp3
+02-02-2026  13:07                 0 Lovers Rock - TV Girl.mp3
+02-02-2026  13:59           328,159 lovers-rock-cover.png
+02-02-2026  12:16             1,789 music-visual.svg
+02-02-2026  12:16         3,930,669 Prateek Kuhad - Co2 (Official Audio).mp3
+02-02-2026  10:36         5,671,425 Prateek Kuhad - Tune Kaha  Official Music Video.mp3
+02-02-2026  10:14         7,434,377 Prateek Kuhad - Yeh Pal (Live From Silhouettes Tour).mp3
+02-02-2026  12:16        11,242,101 Prateek_Kuhad_-_cold_mess_(mp3.pm).mp3
+02-02-2026  13:08         8,372,340 SLOW DANCING IN THE DARK - Joji.mp3
+02-02-2026  13:03         9,085,591 Sparks - Coldplay.mp3
+02-02-2026  13:06        13,060,910 The 1975 - About You (Official) - The1975VEVO.mp3
+02-02-2026  12:16         3,843,271 The Walters -- I Love You So.mp3
+02-02-2026  12:57         3,987,048 The-Police-Every-Breath-You-Take.mp3
+02-02-2026  13:02        10,028,316 Til Kingdom Come - Coldplay.mp3
+              20 File(s)    118,459,277 bytes
+               2 Dir(s)  355,130,220,544 bytes free
