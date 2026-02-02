@@ -7,43 +7,49 @@ input {
 }
 
 /* Custom range slider styling */
+/* Sleek Premium Bars */
 input[type="range"] {
   -webkit-appearance: none;
   appearance: none;
   background: transparent;
   cursor: pointer;
+  height: 20px;
+  display: flex;
+  align-items: center;
 }
 
 input[type="range"]::-webkit-slider-runnable-track {
   height: 6px;
-  border-radius: 3px;
+  background: linear-gradient(180deg, rgba(255, 255, 255, 0.05) 0%, rgba(255, 255, 255, 0.02) 100%);
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  border-radius: 8px;
+  box-shadow:
+    inset 0 1px 1px rgba(255, 255, 255, 0.1),
+    0 1px 2px rgba(0, 0, 0, 0.3);
+  backdrop-filter: blur(8px);
 }
 
 input[type="range"]::-webkit-slider-thumb {
   -webkit-appearance: none;
   appearance: none;
-  margin-top: -5px;
-  transition: transform 0.2s ease, box-shadow 0.2s ease;
-}
-
-input[type="range"]::-webkit-slider-thumb:hover {
-  transform: scale(1.2);
-}
-
-/* Firefox range slider */
-input[type="range"]::-moz-range-track {
-  height: 6px;
-  border-radius: 3px;
-}
-
-input[type="range"]::-moz-range-thumb {
-  border: none;
+  width: 14px;
+  height: 14px;
+  background: #ffffff;
   border-radius: 50%;
-  transition: transform 0.2s ease, box-shadow 0.2s ease;
+  margin-top: -5px;
+  /* Alignment */
+  box-shadow:
+    0 0 8px rgba(255, 255, 255, 0.4),
+    0 4px 10px rgba(0, 0, 0, 0.3);
+  border: 2px solid #ffffff;
+  transition: all 0.3s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+  cursor: pointer;
 }
 
-input[type="range"]::-moz-range-thumb:hover {
-  transform: scale(1.2);
+input[type="range"]:hover::-webkit-slider-thumb,
+input[type="range"]:active::-webkit-slider-thumb {
+  transform: scale(1.15);
+  box-shadow: 0 0 15px rgba(255, 255, 255, 0.6);
 }
 
 /* Glass card hover effect */
@@ -196,27 +202,39 @@ body {
 }
 
 .player-shell {
-  width: min(1400px, 98vw);
-  margin: 32px auto;
+  width: min(1410px, 96vw);
+  margin: 12px auto;
   display: flex;
-  gap: 28px;
-  align-items: flex-start;
-  justify-content: space-between;
+  gap: 16px;
+  align-items: stretch;
+  justify-content: center;
+}
+
+.main-content {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  max-width: 700px;
+}
+
+.side-content {
+  width: 520px;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  position: sticky;
+  top: 12px;
 }
 
 .card {
-  background: rgba(255, 255, 255, 0.015);
-  border: 1px solid rgba(255, 255, 255, 0.1);
-  /* Soft borders (white/10) */
-  border-radius: 24px;
-  padding: 32px;
-  box-shadow: 0 40px 100px rgba(0, 0, 0, 0.85);
-  backdrop-filter: blur(24px) saturate(140%);
-  /* Backdrop-blur cards */
-  flex: 1 1 auto;
-  box-sizing: border-box;
-  transition: all 0.5s cubic-bezier(0.16, 1, 0.3, 1);
-  contain: layout;
+  background: rgba(15, 16, 18, 0.4);
+  border: 1px solid rgba(255, 255, 255, 0.06);
+  border-radius: 12px;
+  padding: 14px;
+  box-shadow: 0 20px 60px rgba(0, 0, 0, 0.4);
+  backdrop-filter: blur(20px);
+  transition: all 0.5s ease;
 }
 
 .card:hover,
@@ -226,9 +244,9 @@ body {
 }
 
 .art {
-  width: 340px;
-  height: 340px;
-  border-radius: 22px;
+  width: 300px;
+  height: 300px;
+  border-radius: 16px;
   overflow: hidden;
   box-shadow: 0 60px 120px rgba(0, 0, 0, 0.9);
   /* Floating album art shadow */
@@ -292,10 +310,10 @@ body {
 
 .track-info h1 {
   font-family: 'Montserrat', sans-serif;
-  font-size: 34px;
+  font-size: 24px;
   font-weight: 800;
-  letter-spacing: -1px;
-  margin: 0 0 6px 0;
+  letter-spacing: -0.5px;
+  margin: 0 0 4px 0;
   color: #ffffff;
   text-transform: uppercase;
 }
@@ -334,7 +352,7 @@ body {
 
 .progress-wrap {
   display: flex;
-  gap: 12px;
+  gap: 8px;
   align-items: center;
   width: 100%;
   min-width: 0;
@@ -342,22 +360,24 @@ body {
 
 .progress-wrap input[type=range] {
   flex: 1;
-  width: 100%;
-  height: 8px;
-  border-radius: 999px;
+  max-width: 320px;
+  /* Constrain flooding */
+  height: 24px;
+  /* Increased to fit larger thumb */
   min-width: 0;
 }
 
 .volume-row {
   display: flex;
   gap: 8px;
-  align-items: center
+  align-items: center;
+  width: 130px;
 }
 
 .volume-row input[type=range] {
-  width: 120px;
-  height: 8px;
-  border-radius: 999px;
+  flex: 1;
+  width: 100%;
+  height: 24px;
 }
 
 /* Ensure icons and controls don't cause their container to grow past card */
@@ -453,10 +473,160 @@ body {
 }
 
 /* Ensure playlist is visible and sits above blurred background */
+/* New Social Panel Structure */
+.playlist-container {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  padding-bottom: 20px !important;
+}
+
+.search-input {
+  width: 100%;
+  background: rgba(0, 0, 0, 0.3) !important;
+  border: 1px solid rgba(255, 255, 255, 0.05) !important;
+  border-radius: 8px;
+  padding: 8px 12px 8px 36px !important;
+  color: #ffffff !important;
+  font-size: 12px !important;
+  outline: none;
+  box-shadow: none !important;
+}
+
 .playlist {
-  position: relative;
-  z-index: 30;
-  box-shadow: 0 8px 30px rgba(2, 6, 23, 0.6);
+  display: flex !important;
+  flex-direction: row !important;
+  gap: 12px !important;
+  overflow-x: auto !important;
+  overflow-y: hidden !important;
+  padding: 4px 4px 10px 4px !important;
+  width: 100% !important;
+  scroll-behavior: smooth;
+}
+
+.playlist::-webkit-scrollbar {
+  height: 4px;
+}
+
+.playlist::-webkit-scrollbar-thumb {
+  background: rgba(255, 255, 255, 0.1);
+  border-radius: 10px;
+}
+
+.playlist-item {
+  flex-shrink: 0;
+  width: 140px;
+  /* Slightly wider to fill space */
+  display: flex !important;
+  flex-direction: column !important;
+  align-items: center !important;
+  gap: 12px !important;
+  /* Increased gap to push text away from cover */
+  padding: 14px !important;
+  border-radius: 12px !important;
+  background: rgba(255, 255, 255, 0.02) !important;
+  border: 1px solid rgba(255, 255, 255, 0.04) !important;
+  transition: all 0.4s ease !important;
+  text-align: center;
+  overflow: visible !important;
+}
+
+.playlist-item:hover {
+  background: rgba(255, 255, 255, 0.06) !important;
+  transform: translateY(-4px);
+  border-color: rgba(255, 255, 255, 0.1) !important;
+}
+
+.playlist-item.active {
+  background: var(--accent-gradient) !important;
+  border-color: rgba(255, 255, 255, 0.2) !important;
+}
+
+.playlist-item img {
+  width: 100px !important;
+  height: 100px !important;
+  border-radius: 12px !important;
+  object-fit: cover;
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.3);
+}
+
+.playlist-item .side-title {
+  font-size: 11px !important;
+  width: 100%;
+}
+
+.playlist-item .side-artist {
+  font-size: 9px !important;
+}
+
+.chat-container {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
+
+.chat-header {
+  flex-shrink: 0;
+  padding: 12px 16px;
+  background: rgba(255, 255, 255, 0.03);
+  font-size: 14px;
+  font-weight: 700;
+  color: #ffffff;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.05);
+}
+
+.chat-messages {
+  flex: 1;
+  padding: 16px;
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  /* Top fade effect to hide older messages */
+  mask-image: linear-gradient(to top, black 85%, transparent);
+  -webkit-mask-image: linear-gradient(to top, black 85%, transparent);
+}
+
+.chat-input-container {
+  padding: 12px;
+  background: rgba(255, 255, 255, 0.02);
+}
+
+.chat-input {
+  width: 100%;
+  background: rgba(255, 255, 255, 0.05);
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  border-radius: 8px;
+  padding: 8px 12px;
+  color: #ffffff;
+  font-size: 13px;
+  outline: none;
+}
+
+.playlist-container {
+  max-height: 380px;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
+
+.playlist {
+  flex: 1;
+  overflow-y: auto;
+  padding-right: 4px;
+}
+
+/* Custom Scrollbars */
+.playlist::-webkit-scrollbar,
+.chat-messages::-webkit-scrollbar {
+  width: 4px;
+}
+
+.playlist::-webkit-scrollbar-thumb,
+.chat-messages::-webkit-scrollbar-thumb {
+  background: rgba(255, 255, 255, 0.1);
+  border-radius: 10px;
 }
 
 /* Fix half-cut right-side visuals by allowing overflow visible */

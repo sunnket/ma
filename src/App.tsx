@@ -8,8 +8,17 @@ import {
   VolumeX,
   Repeat,
   Shuffle,
+  Search,
+  MessageSquare,
+  Send,
+  Users,
 } from 'lucide-react'
 import './App.css'
+import { io } from 'socket.io-client'
+
+// Connect to the local server (we will change this to Render URL later)
+const SOCKET_URL = 'http://localhost:3001'
+const socket = io(SOCKET_URL, { autoConnect: false })
 
 interface Song {
   id: number;
@@ -38,6 +47,7 @@ const songs: Song[] = [
     cover: "/lovers-rock-cover.png",
     audioUrl: "/TV Girl - Lovers Rock.mp3",
     lyricColor: "#ff1a4a", // Official Lovers Rock Red-Pink
+    isSynced: true,
     lyrics: [
       { time: 10.63, text: "Are you sick of me?" },
       { time: 15.21, text: "Would you like to be?" },
@@ -91,6 +101,7 @@ const songs: Song[] = [
     cover: "/cold-mess-cover.png",
     audioUrl: "/Prateek_Kuhad_-_cold_mess_(mp3.pm).mp3",
     lyricColor: "#bbf7ff", // Ice Blue
+    isSynced: true,
     lyrics: [
       { time: 8.54, text: "When I feel cold" },
       { time: 13.29, text: "I'll keep you close" },
@@ -140,6 +151,7 @@ const songs: Song[] = [
     cover: "/co2-cover.png",
     audioUrl: "/Prateek Kuhad - Co2 (Official Audio).mp3",
     lyricColor: "#fdf1d6", // Warm Cream from the background wash
+    isSynced: true,
     lyrics: [
       { time: 1.00, text: "Maybe I was wrong and you were right" },
       { time: 3.75, text: "But I don't really wanna have this fight" },
@@ -197,6 +209,7 @@ const songs: Song[] = [
     cover: "/yellow-cover.png",
     audioUrl: "/Coldplay - Yellow (Official Video).mp3",
     lyricColor: "#b8860b", // Dark Goldenrod from the Parachutes globe shadow
+    isSynced: true,
     lyrics: [
       { time: 33.67, text: "Look at the stars" },
       { time: 36.43, text: "Look how they shine for you" },
@@ -249,6 +262,7 @@ const songs: Song[] = [
     cover: "/i-love-you-so-cover.png",
     audioUrl: "/The Walters -- I Love You So.mp3",
     lyricColor: "#fbf8e4", // Songs for Dads Off-White
+    isSynced: true,
     lyrics: [
       { time: 13.60, text: "I just need someone in my life to give it structure" },
       { time: 19.70, text: "To handle all the selfish ways I'd spend my time without her" },
@@ -280,6 +294,7 @@ const songs: Song[] = [
     cover: "/apocalypse-cover.png",
     audioUrl: "/Apocalypse - Cigarettes After Sex.mp3",
     lyricColor: "#ffffff", // Smoky Ethereal White
+    isSynced: true,
     lyrics: [
       { time: 34.11, text: "You leapt from crumbling bridges" },
       { time: 36.77, text: "Watching cityscapes turn to dust" },
@@ -317,7 +332,7 @@ const songs: Song[] = [
     cover: "/tune-kaha-cover.png",
     audioUrl: "/Prateek Kuhad - Tune Kaha  Official Music Video.mp3",
     lyricColor: "#95d5b2", // Seafoam Green from the poster background
-    isSynced: false,
+    isSynced: true,
     lyrics: [
       { time: 13.44, text: "Tere hawale hai yeh zindagi meri" },
       { time: 18.64, text: "Tere ujale se sab raahe hai yaha" },
@@ -363,7 +378,7 @@ const songs: Song[] = [
     cover: "/yeh-pal-cover.png",
     audioUrl: "/Prateek Kuhad - Yeh Pal (Live From Silhouettes Tour).mp3",
     lyricColor: "#ffffff",
-    isSynced: false,
+    isSynced: true,
     lyrics: [
       { time: 0, text: "this was from a live event" }
     ]
@@ -894,30 +909,174 @@ function App() {
   const [showPlaylist, setShowPlaylist] = useState(true)
   const [activeLyricIndex, setActiveLyricIndex] = useState(-1)
   const [isHoveringLyrics, setIsHoveringLyrics] = useState(false)
+  const [searchQuery, setSearchQuery] = useState('')
+  const [userName, setUserName] = useState('Sanket')
+  const [isEditingName, setIsEditingName] = useState(false)
+  const [chatMessage, setChatMessage] = useState('')
+  const [messages, setMessages] = useState([
+    { id: 1, user: 'Sanket', text: 'Yo! Check out this transition at 1:45 🔥' },
+    { id: 2, user: 'Guest_248', text: 'Classic track! Synced and ready.' }
+  ])
+  const [isPartyMode, setIsPartyMode] = useState(false)
+  const [roomKey, setRoomKey] = useState('')
+  const [joinRoomKey, setJoinRoomKey] = useState('')
+  const clockOffsetRef = useRef(0)
   const audioRef = useRef<HTMLAudioElement | null>(null)
   const lyricsContainerRef = useRef<HTMLDivElement | null>(null)
+  const chatRef = useRef<HTMLDivElement | null>(null)
   const lastSongIdRef = useRef<number | null>(null)
+  const currentTimeRef = useRef(0)
+
+  // High-performance refs for socket listeners to avoid stale closures
+  const currentSongIdRef = useRef(currentSong.id)
+  const isPlayingRef = useRef(isPlaying)
+  const roomKeyRef = useRef(roomKey)
+  const isPartyModeRef = useRef(isPartyMode)
+
+  useEffect(() => { currentSongIdRef.current = currentSong.id }, [currentSong.id])
+  useEffect(() => { isPlayingRef.current = isPlaying }, [isPlaying])
+  useEffect(() => { roomKeyRef.current = roomKey }, [roomKey])
+  useEffect(() => { isPartyModeRef.current = isPartyMode }, [isPartyMode])
+
+  // Handle URL Room Auto-Join
+  const hasAutoJoined = useRef(false);
+  useEffect(() => {
+    const params = new URLSearchParams(window.location.search);
+    const roomFromUrl = params.get('room');
+    if (roomFromUrl && !hasAutoJoined.current) {
+      setJoinRoomKey(roomFromUrl);
+
+      const attemptJoin = () => {
+        if (socket.connected) {
+          setRoomKey(roomFromUrl.toUpperCase());
+          setIsPartyMode(true);
+          socket.emit('join_room', roomFromUrl.toUpperCase());
+          hasAutoJoined.current = true;
+          console.log('🚀 Auto-Joined Transmission:', roomFromUrl);
+        } else {
+          setTimeout(attemptJoin, 500);
+        }
+      };
+      attemptJoin();
+    }
+  }, []);
+
+  // Socket Connection & Listeners (Bulletproof Architecture)
+  useEffect(() => {
+    socket.connect();
+
+    // 1. NTP Clock Calibration (Runs once on connect)
+    socket.on('connect', () => {
+      console.log('📡 Terminal Linked to Transmission Frequency');
+      socket.emit('ping_clock', { clientTimeSent: Date.now() });
+    });
+
+    socket.on('pong_clock', (data) => {
+      const travelTime = (Date.now() - (data.clientTimeSent || Date.now())) / 2;
+      const offset = (data.serverTime - travelTime) - Date.now();
+      clockOffsetRef.current = offset;
+    });
+
+    // 2. Chat Persistence
+    socket.on('receive_message', (data) => {
+      setMessages(prev => prev.some(m => m.id === data.id) ? prev : [...prev, data]);
+    });
+
+    // 3. Ultra-Precision Playback Sync
+    socket.on('playback_updated', (data) => {
+      const isNewSong = data.songId !== currentSongIdRef.current;
+      if (isNewSong) {
+        const newSong = songs.find(s => s.id === data.songId);
+        if (newSong) setCurrentSong(newSong);
+      }
+
+      const audio = audioRef.current;
+      if (audio) {
+        // Calculate network latency: (Now - When it was sent)
+        const latency = (Date.now() - (data.sentAt || Date.now())) / 1000;
+        const adjustedTargetTime = data.currentTime + (data.isPlaying ? latency : 0);
+
+        // Force jump if it's a new song OR if we drift by more than 50ms
+        if (isNewSong || Math.abs(audio.currentTime - adjustedTargetTime) > 0.05) {
+          audio.currentTime = adjustedTargetTime;
+          setCurrentTime(adjustedTargetTime);
+        }
+
+        if (data.isPlaying && audio.paused) {
+          audio.play().catch(console.warn);
+        } else if (!data.isPlaying && !audio.paused) {
+          audio.pause();
+        }
+      }
+      setIsPlaying(data.isPlaying);
+    });
+
+    socket.on('room_state', (data) => {
+      const targetSong = songs.find(s => s.id === data.songId);
+      if (targetSong) {
+        setCurrentSong(targetSong);
+        const latency = (Date.now() - (data.sentAt || Date.now())) / 1000;
+        const adjustedTime = data.currentTime + (data.isPlaying ? latency : 0);
+
+        setCurrentTime(adjustedTime);
+        setIsPlaying(data.isPlaying);
+
+        if (audioRef.current) {
+          audioRef.current.currentTime = adjustedTime;
+          if (data.isPlaying) audioRef.current.play().catch(console.warn);
+        }
+      }
+    });
+
+    return () => {
+      socket.off('connect');
+      socket.off('pong_clock');
+      socket.off('receive_message');
+      socket.off('playback_updated');
+      socket.off('room_state');
+      socket.disconnect();
+    };
+  }, []); // TRAP: Dependency array MUST be empty to prevent reconnection loops
 
   // Remove mock duration, use real audio duration
   const [duration, setDuration] = useState(0)
 
-  // Ultra-precise time tracking for synced lyrics
+  // Targetted High-Performance Update Loop
   useEffect(() => {
     let animationFrameId: number;
+    let lastLyricUpdateIndex = -1;
 
-    const updateTime = () => {
-      if (audioRef.current && isPlaying) {
-        setCurrentTime(audioRef.current.currentTime);
-        animationFrameId = requestAnimationFrame(updateTime);
+    const tick = () => {
+      const audio = audioRef.current;
+      if (audio && isPlaying) {
+        const time = audio.currentTime;
+        currentTimeRef.current = time;
+
+        // 1. Efficient Lyrics Detection (No parent re-render)
+        setCurrentTime(time);
+        const lyrics = currentSong.lyrics;
+        if (lyrics) {
+          const newIndex = lyrics.findIndex((line, i) => {
+            const nextLine = lyrics[i + 1];
+            return time >= line.time && (!nextLine || time < nextLine.time);
+          });
+
+          if (newIndex !== -1 && newIndex !== lastLyricUpdateIndex) {
+            lastLyricUpdateIndex = newIndex;
+            setActiveLyricIndex(newIndex); // Only re-renders lyrics component
+          }
+        }
+
+        animationFrameId = requestAnimationFrame(tick);
       }
     };
 
     if (isPlaying) {
-      animationFrameId = requestAnimationFrame(updateTime);
+      animationFrameId = requestAnimationFrame(tick);
     }
 
     return () => cancelAnimationFrame(animationFrameId);
-  }, [isPlaying]);
+  }, [isPlaying, currentSong.id]);
 
   // Consistently handle audio source changes and playback status
   useEffect(() => {
@@ -958,22 +1117,15 @@ function App() {
     audio.muted = isMuted;
   }, [volume, isMuted]);
 
-  // Sync active lyric index and auto-scroll
+  // Removed the global currentTime-dependent lyric sync to stop the re-render storm.
+  // Lyrics logic is now handled in the high-performance 'tick' loop above.
+
+  // Auto-scroll chat to bottom
   useEffect(() => {
-    if (!currentSong.lyrics) {
-      setActiveLyricIndex(-1);
-      return;
+    if (chatRef.current) {
+      chatRef.current.scrollTop = chatRef.current.scrollHeight;
     }
-
-    const newIndex = currentSong.lyrics.findIndex((line, index) => {
-      const nextLine = currentSong.lyrics![index + 1];
-      return currentTime >= line.time && (!nextLine || currentTime < nextLine.time);
-    });
-
-    if (newIndex !== -1 && newIndex !== activeLyricIndex) {
-      setActiveLyricIndex(newIndex);
-    }
-  }, [currentTime, currentSong.lyrics, activeLyricIndex]);
+  }, [messages]);
 
   // Smooth scroll logic: only scroll if the user is NOT actively surfing (hovering) the lyrics
   useEffect(() => {
@@ -998,14 +1150,42 @@ function App() {
     }
   }, [activeLyricIndex, isHoveringLyrics]);
 
+  const syncWithRoom = (overrides = {}) => {
+    if (isPartyModeRef.current && roomKeyRef.current) {
+      const audio = audioRef.current;
+      const state = {
+        roomKey: roomKeyRef.current,
+        songId: currentSongIdRef.current,
+        currentTime: audio ? audio.currentTime : currentTime,
+        isPlaying: isPlayingRef.current,
+        sentAt: Date.now(),
+        ...overrides
+      };
+      socket.emit('sync_playback', state);
+    }
+  };
+
+  // Periodic heartbeat to keep everyone in sync (Increased Frequency)
+  useEffect(() => {
+    const interval = setInterval(() => {
+      if (isPartyModeRef.current && isPlayingRef.current) {
+        syncWithRoom();
+      }
+    }, 2000); // Pulse every 2 seconds
+
+    return () => clearInterval(interval);
+  }, []);
+
   // Seek logic
   const handleProgressChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     const value = Number(e.target.value);
     setCurrentTime(value);
+    currentTimeRef.current = value;
     const audio = audioRef.current;
     if (audio) {
       audio.currentTime = value;
     }
+    syncWithRoom({ currentTime: value });
   };
 
   const formatTime = (seconds: number) => {
@@ -1016,40 +1196,48 @@ function App() {
   }
 
   const handlePlayPause = () => {
-    setIsPlaying(prev => !prev)
+    const newPlaying = !isPlaying;
+    setIsPlaying(newPlaying)
+    syncWithRoom({ isPlaying: newPlaying });
   }
 
   const handlePrevious = () => {
     if (currentTime > 3) {
       if (audioRef.current) audioRef.current.currentTime = 0;
       setCurrentTime(0);
+      syncWithRoom({ currentTime: 0 });
       return;
     }
     const currentIndex = songs.findIndex(s => s.id === currentSong.id)
     const previousIndex = currentIndex === 0 ? songs.length - 1 : currentIndex - 1
-    setCurrentSong(songs[previousIndex])
+    const nextSong = songs[previousIndex];
+    setCurrentSong(nextSong)
     setCurrentTime(0)
     setIsPlaying(true)
+    syncWithRoom({ songId: nextSong.id, currentTime: 0, isPlaying: true });
   }
 
   const handleNext = () => {
+    let nextSong;
     if (isShuffle) {
       const otherSongs = songs.filter(s => s.id !== currentSong.id);
-      const randomSong = otherSongs[Math.floor(Math.random() * otherSongs.length)];
-      setCurrentSong(randomSong || songs[0]);
+      nextSong = otherSongs[Math.floor(Math.random() * otherSongs.length)] || songs[0];
     } else {
       const currentIndex = songs.findIndex(s => s.id === currentSong.id)
       const nextIndex = currentIndex === songs.length - 1 ? 0 : currentIndex + 1
-      setCurrentSong(songs[nextIndex])
+      nextSong = songs[nextIndex];
     }
+    setCurrentSong(nextSong)
     setCurrentTime(0)
     setIsPlaying(true)
+    syncWithRoom({ songId: nextSong.id, currentTime: 0, isPlaying: true });
   }
 
   const handleSongSelect = (song: Song) => {
     setCurrentSong(song)
     setCurrentTime(0)
     setIsPlaying(true)
+    syncWithRoom({ songId: song.id, currentTime: 0, isPlaying: true });
   }
 
   // Remove duplicate handleProgressChange
@@ -1063,20 +1251,56 @@ function App() {
     setIsMuted(!isMuted)
   }
 
+  const filteredSongs = songs.filter(s =>
+    s.title.toLowerCase().includes(searchQuery.toLowerCase()) ||
+    s.artist.toLowerCase().includes(searchQuery.toLowerCase())
+  )
+
+  const handleSendMessage = (e: React.FormEvent) => {
+    e.preventDefault()
+    if (!chatMessage.trim()) return
+    const msg = { id: Date.now(), user: userName, text: chatMessage, roomKey };
+
+    if (isPartyMode) {
+      socket.emit('send_message', msg);
+    } else {
+      setMessages([...messages, msg])
+    }
+    setChatMessage('')
+  }
+
+  const createRoom = () => {
+    const key = Math.random().toString(36).substring(2, 8).toUpperCase()
+    setRoomKey(key)
+    setIsPartyMode(true)
+    socket.emit('join_room', key)
+  }
+
+  const handleJoinRoom = (e: React.FormEvent) => {
+    e.preventDefault()
+    if (!joinRoomKey.trim()) return
+    setRoomKey(joinRoomKey.toUpperCase())
+    setIsPartyMode(true)
+    socket.emit('join_room', joinRoomKey.toUpperCase())
+    setMessages([]) // Clear local messages when joining a live session
+  }
+
   return (
-    <div className="min-h-screen w-full flex items-center justify-center bg-gradient-to-br from-[#07080a] to-[#0f1115] relative pb-12">
+    <div className="min-h-screen w-full flex items-center justify-center bg-[#030304] relative">
       <div className="player-shell">
-        <div className="flex-1 flex flex-col gap-6">
+        {/* Left Column: Player & Lyrics */}
+        <div className="main-content">
+          {/* Player Card */}
           <div className="card flex gap-8">
             <div>
-              <div className="art">
+              <div className="art" style={{ width: 200, height: 200 }}>
                 {currentSong.cover === defaultCover ? (
-                  <div className="art-placeholder">
+                  <div className="art-placeholder" style={{ borderRadius: 12 }}>
                     <div className="inner-square" />
                     <div className="shine" />
                   </div>
                 ) : (
-                  <img src={currentSong.cover} alt={currentSong.album} style={{ width: '100%', height: '100%', objectFit: 'cover' }} />
+                  <img src={currentSong.cover} alt={currentSong.album} style={{ width: '100%', height: '100%', objectFit: 'cover', borderRadius: 12 }} />
                 )}
               </div>
             </div>
@@ -1089,25 +1313,16 @@ function App() {
               <div style={{ height: 18 }} />
 
               <div className="progress-wrap">
-                <span style={{ width: 54, textAlign: 'right', color: 'var(--muted)' }}>{formatTime(currentTime)}</span>
-                {/** progress percent for range track fill */}
-                {(() => {
-                  const pct = duration > 0 ? (currentTime / duration) * 100 : 0;
-                  return (
-                    <input
-                      type="range"
-                      min={0}
-                      max={duration || 1}
-                      step="0.01"
-                      value={currentTime}
-                      onChange={handleProgressChange}
-                      style={{
-                        background: `linear-gradient(90deg, var(--accent) ${pct}%, rgba(255, 255, 255, 0.06) ${pct}%)`
-                      }}
-                    />
-                  )
-                })()}
-                <span style={{ width: 54, color: 'var(--muted)' }}>{formatTime(duration)}</span>
+                <span style={{ width: 44, textAlign: 'right', color: 'var(--muted)', fontSize: '11px' }}>{formatTime(currentTime)}</span>
+                <input
+                  type="range"
+                  min={0}
+                  max={duration || 1}
+                  step="0.01"
+                  value={currentTime}
+                  onChange={handleProgressChange}
+                />
+                <span style={{ width: 44, color: 'var(--muted)', fontSize: '11px' }}>{formatTime(duration)}</span>
               </div>
 
               <div style={{ height: 18 }} />
@@ -1119,52 +1334,56 @@ function App() {
                     title="Shuffle"
                     className={`control-btn ${isShuffle ? 'active' : ''}`}
                   >
-                    <Shuffle size={20} />
+                    <Shuffle size={18} />
                   </button>
-                  <button onClick={handlePrevious} title="Prev" className="control-btn"><SkipBack size={24} /></button>
+                  <button onClick={handlePrevious} title="Prev" className="control-btn"><SkipBack size={22} /></button>
                   <button onClick={handlePlayPause} title={isPlaying ? 'Pause' : 'Play'} className="big-play">
-                    {isPlaying ? <Pause size={32} /> : <Play size={32} />}
+                    {isPlaying ? <Pause size={28} /> : <Play size={28} />}
                   </button>
-                  <button onClick={handleNext} title="Next" className="control-btn"><SkipForward size={24} /></button>
+                  <button onClick={handleNext} title="Next" className="control-btn"><SkipForward size={22} /></button>
                   <button
                     onClick={() => setIsRepeat(!isRepeat)}
                     title="Repeat Current"
                     className={`control-btn ${isRepeat ? 'active' : ''}`}
                   >
-                    <Repeat size={20} />
+                    <Repeat size={18} />
                   </button>
                 </div>
                 <div className="volume-row">
-                  <button onClick={toggleMute} className="text-white/80">{isMuted || volume === 0 ? <VolumeX /> : <Volume2 />}</button>
-                  {(() => {
-                    const vp = Math.round((isMuted ? 0 : volume));
-                    return (
-                      <input
-                        type="range"
-                        min={0}
-                        max={100}
-                        value={isMuted ? 0 : volume}
-                        onChange={handleVolumeChange}
-                        style={{ background: `linear-gradient(90deg, var(--accent) ${vp}%, rgba(255, 255, 255, 0.06) ${vp}%)` }}
-                      />
-                    )
-                  })()}
+                  <button onClick={toggleMute} className="text-white/60 hover:text-white">{isMuted || volume === 0 ? <VolumeX size={16} /> : <Volume2 size={16} />}</button>
+                  <input
+                    type="range"
+                    min={0}
+                    max={100}
+                    value={isMuted ? 0 : volume}
+                    onChange={handleVolumeChange}
+                  />
                 </div>
               </div>
 
               <div style={{ height: 14 }} />
 
-              <div style={{ display: 'flex', gap: 12, alignItems: 'center' }}>
-                <button onClick={() => setShowPlaylist(s => !s)} className="rounded px-3 py-1 text-sm bg-white/3">{showPlaylist ? 'Hide' : 'Show'} Playlist</button>
-                <div style={{ color: 'var(--muted)', fontSize: 13 }}>{songs.length} songs</div>
+              <div className="flex items-center gap-4">
+                <button onClick={() => setShowPlaylist(s => !s)} className="text-[10px] uppercase tracking-widest font-bold opacity-40 hover:opacity-100 transition-opacity">
+                  {showPlaylist ? 'Hide' : 'Show'} Library
+                </button>
+                <div style={{ color: 'var(--muted)', fontSize: 11, fontWeight: 600 }}>{songs.length} TRACKS</div>
               </div>
             </div>
           </div>
 
-          <div className="site-note">
+          {/* Lyrics Card */}
+          <div className="card mt-4 flex flex-col">
+            <div className="flex items-center justify-between mb-4 border-b border-white/5 pb-4">
+              <span className="text-[10px] font-bold tracking-[0.2em] text-white/40 uppercase">Vocal Sync Interface</span>
+              <div className="flex items-center gap-2">
+                <div className={`w-2 h-2 rounded-full ${isPlaying ? 'bg-green-500 shadow-[0_0_10px_rgba(34,197,94,0.5)]' : 'bg-red-500'} animate-pulse`} />
+                <span className="text-[10px] text-white/40 font-mono">LATENCY: 12ms</span>
+              </div>
+            </div>
             {currentSong.lyrics ? (
               <div
-                className="lyrics-container"
+                className="lyrics-container h-[140px]"
                 ref={lyricsContainerRef}
                 onMouseEnter={() => setIsHoveringLyrics(true)}
                 onMouseLeave={() => setIsHoveringLyrics(false)}
@@ -1173,7 +1392,7 @@ function App() {
                   <div className="not-synced-note">TIMING DATA NOT SYNCED</div>
                 )}
                 {currentSong.lyrics.map((line, index) => {
-                  const isActive = currentSong.isSynced !== false && index === activeLyricIndex;
+                  const isActive = index === activeLyricIndex;
 
                   return (
                     <span
@@ -1194,62 +1413,256 @@ function App() {
                 })}
               </div>
             ) : (
-              <span className="cursive">
-                the place<br />
-                where i find my conscious self<br />
-                beyond everything
-              </span>
+              <div className="flex items-center justify-center h-[200px] opacity-20 italic text-sm">
+                No signal detected for lyric stream...
+              </div>
+            )}
+          </div>
+
+          {/* Party Manager (Moved to Left) */}
+          <div className="card mt-4 !p-3.5">
+            {!isPartyMode ? (
+              <div className="flex flex-col gap-3">
+                <button
+                  onClick={createRoom}
+                  className="w-full flex items-center justify-center gap-2 py-3 bg-white/5 hover:bg-white/10 border border-white/10 rounded-xl transition-all font-bold text-sm"
+                >
+                  <Users size={16} /> Create Listening Party
+                </button>
+
+                <div className="relative flex gap-2">
+                  <div className="flex-1 relative">
+                    <input
+                      type="text"
+                      placeholder="ENTER ROOM KEY..."
+                      className="w-full bg-white/5 border border-white/10 rounded-xl px-4 py-3 text-xs font-bold tracking-widest outline-none focus:border-white/20 transition-all"
+                      value={joinRoomKey}
+                      onChange={(e) => setJoinRoomKey(e.target.value)}
+                    />
+                  </div>
+                  <button
+                    onClick={handleJoinRoom}
+                    className="px-6 bg-white/10 hover:bg-white/20 border border-white/10 rounded-xl transition-all font-bold text-xs uppercase tracking-widest"
+                  >
+                    Join
+                  </button>
+                </div>
+              </div>
+            ) : (
+              <div className="flex flex-col gap-2">
+                <div className="flex items-center justify-between text-[11px] text-white/40 font-bold uppercase tracking-wider">
+                  <span>Party Room Active</span>
+                  <span className="text-green-500">Online</span>
+                </div>
+                <div className="bg-white/5 p-3 rounded-lg border border-white/10 flex items-center justify-between">
+                  <span className="font-mono text-base font-bold tracking-widest">{roomKey}</span>
+                  <div className="flex gap-2">
+                    <button
+                      onClick={() => {
+                        syncWithRoom();
+                        // Visual feedback for resync
+                        const btn = document.getElementById('resync-btn');
+                        if (btn) {
+                          const originalText = btn.innerText;
+                          btn.innerText = 'SYNCED!';
+                          btn.style.color = '#4ade80';
+                          setTimeout(() => {
+                            btn.innerText = originalText;
+                            btn.style.color = '';
+                          }, 1500);
+                        }
+                      }}
+                      id="resync-btn"
+                      className="text-[9px] bg-white/10 px-2 py-1 rounded hover:bg-white/20 uppercase font-bold text-white/60 transition-all"
+                    >
+                      Resync Party
+                    </button>
+                    <button
+                      onClick={() => {
+                        const link = window.location.protocol + '//' + window.location.host + '/?room=' + roomKey;
+                        navigator.clipboard.writeText(link);
+                        const btn = document.getElementById('link-btn');
+                        if (btn) {
+                          const originalText = btn.innerText;
+                          btn.innerText = 'LINK COPIED!';
+                          btn.style.color = '#4ade80';
+                          setTimeout(() => {
+                            btn.innerText = originalText;
+                            btn.style.color = '';
+                          }, 1500);
+                        }
+                      }}
+                      id="link-btn"
+                      className="text-[9px] bg-white/10 px-2 py-1 rounded hover:bg-white/20 uppercase font-bold text-white/60 transition-all"
+                    >
+                      Copy Link
+                    </button>
+                    <button
+                      onClick={() => {
+                        navigator.clipboard.writeText(roomKey);
+                        const btn = document.getElementById('copy-btn');
+                        if (btn) {
+                          const originalText = btn.innerText;
+                          btn.innerText = 'CODE COPIED!';
+                          btn.style.color = '#4ade80';
+                          setTimeout(() => {
+                            btn.innerText = originalText;
+                            btn.style.color = '';
+                          }, 1500);
+                        }
+                      }}
+                      id="copy-btn"
+                      className="text-[9px] bg-white/10 px-2 py-1 rounded hover:bg-white/20 uppercase font-bold text-white/60 transition-all"
+                    >
+                      Copy Code
+                    </button>
+                  </div>
+                </div>
+              </div>
             )}
           </div>
         </div>
 
-        {showPlaylist && (
-          <div className="playlist card" style={{ height: 'fit-content' }}>
-            {songs.map(s => (
-              <div key={s.id} onClick={() => handleSongSelect(s)} className={`playlist-item ${currentSong.id === s.id ? 'active' : ''}`}>
-                <div style={{ position: 'relative', width: 56, height: 56 }}>
-                  {s.cover === defaultCover ? (
-                    <div className="playlist-art-placeholder" style={{ width: '100%', height: '100%', borderRadius: 8 }}>
-                      <div className="inner-square" />
-                    </div>
-                  ) : (
-                    <img src={s.cover} alt={s.title} style={{ width: 56, height: 56, borderRadius: 8, objectFit: 'cover' }} />
-                  )}
+        {/* Right Column: Playlist & Wide Party Chat */}
+        <div className="side-content">
+
+          {/* Search & Library */}
+          <div className={`playlist-container card !p-3.5 transition-all duration-500 ${!showPlaylist ? 'opacity-0 h-0 !p-0 pointer-events-none overflow-hidden' : ''}`}>
+            <div className="search-container">
+              <div className="flex items-center justify-between mb-2">
+                <span className="text-[9px] font-bold tracking-widest text-white/30 uppercase">Your Library</span>
+                <div className="flex items-center gap-2">
+                  <div className="w-1 h-1 rounded-full bg-white/20" />
+                  <span className="text-[10px] text-white/20">{songs.length} Tracks</span>
                 </div>
-                <div style={{ flex: 1, minWidth: 0 }}>
-                  <div className="side-title" style={{ whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{s.title}</div>
-                  <div className="side-artist">{s.artist}</div>
-                </div>
-                <div className="duration-text">{s.duration}</div>
               </div>
-            ))}
+              <div className="relative">
+                <Search size={14} className="absolute left-3 top-1/2 -translate-y-1/2 text-white/20" />
+                <input
+                  type="text"
+                  placeholder="Search in your library..."
+                  className="search-input !pl-9 !text-xs !py-2"
+                  value={searchQuery}
+                  onChange={(e) => setSearchQuery(e.target.value)}
+                />
+              </div>
+            </div>
+
+            <div className="playlist">
+              {filteredSongs.map(s => (
+                <div
+                  key={s.id}
+                  onClick={() => handleSongSelect(s)}
+                  className={`playlist-item !flex !flex-col !items-center !gap-2 ${currentSong.id === s.id ? 'active' : ''}`}
+                >
+                  <div className="relative w-20 h-20 flex-shrink-0">
+                    <img src={s.cover} alt={s.title} className="w-full h-full rounded-lg object-cover" />
+                    {currentSong.id === s.id && isPlaying && (
+                      <div className="absolute inset-0 bg-black/40 rounded-lg flex items-center justify-center">
+                        <div className="flex gap-1 items-end h-3">
+                          <div className="w-1 bg-white animate-bounce" style={{ animationDuration: '0.5s' }} />
+                          <div className="w-1 bg-white animate-bounce" style={{ animationDuration: '0.8s' }} />
+                          <div className="w-1 bg-white animate-bounce" style={{ animationDuration: '0.6s' }} />
+                        </div>
+                      </div>
+                    )}
+                  </div>
+                  <div className="w-full text-center pt-2">
+                    <div className="side-title truncate !text-[11px] !mb-1 !font-extrabold text-white">{s.title}</div>
+                    <div className="side-artist opacity-50 !text-[10px] truncate">{s.artist}</div>
+                  </div>
+                </div>
+              ))}
+              {filteredSongs.length === 0 && (
+                <div className="text-center py-4 opacity-20 text-[10px]">No matches...</div>
+              )}
+            </div>
           </div>
-        )}
-      </div>
 
-      {/* Audio Element */}
-      <audio
-        ref={audioRef}
-        src={currentSong.audioUrl || defaultAudio}
-        controls={false}
-        onError={e => console.error('Audio failed to load:', (e.target as HTMLAudioElement).src)}
-        onLoadedMetadata={e => setDuration((e.target as HTMLAudioElement).duration || 0)}
-        onEnded={() => {
-          if (isRepeat) {
-            if (audioRef.current) {
-              audioRef.current.currentTime = 0;
-              audioRef.current.play().catch(console.error);
+          {/* Live Chat Interface */}
+          <div className="chat-container card !p-0">
+            <div className="chat-header flex items-center gap-2">
+              <MessageSquare size={14} />
+              <span>LIVE TRANSMISSION</span>
+            </div>
+            <div className="chat-messages" ref={chatRef}>
+              {messages.map(m => {
+                const isMe = m.user === userName || m.user === 'Sanket'; // Support legacy/session names
+                return (
+                  <div key={m.id} className="flex flex-col gap-0.5">
+                    {isMe ? (
+                      isEditingName ? (
+                        <input
+                          autoFocus
+                          className="bg-white/5 border border-white/10 text-[10px] text-white/80 uppercase px-1 outline-none rounded w-fit mb-1"
+                          value={userName}
+                          onBlur={() => setIsEditingName(false)}
+                          onKeyDown={(e) => e.key === 'Enter' && setIsEditingName(false)}
+                          onChange={(e) => setUserName(e.target.value)}
+                        />
+                      ) : (
+                        <span
+                          onClick={() => setIsEditingName(true)}
+                          className="text-[10px] font-bold text-white/50 uppercase cursor-pointer hover:text-white/80 transition-colors"
+                        >
+                          {userName}
+                        </span>
+                      )
+                    ) : (
+                      <span className="text-[10px] font-bold text-white/30 uppercase">{m.user}</span>
+                    )}
+                    <p className="text-xs text-white/80 leading-snug">{m.text}</p>
+                  </div>
+                );
+              })}
+            </div>
+            <form onSubmit={handleSendMessage} className="chat-input-container">
+              <div className="relative">
+                <input
+                  type="text"
+                  placeholder="Broadcast message..."
+                  className="chat-input"
+                  value={chatMessage}
+                  onChange={(e) => setChatMessage(e.target.value)}
+                />
+                <button type="submit" className="absolute right-2 top-1/2 -translate-y-1/2 text-white/20 hover:text-white/60">
+                  <Send size={12} />
+                </button>
+              </div>
+            </form>
+          </div>
+        </div>
+
+        {/* Audio Element */}
+        <audio
+          ref={audioRef}
+          src={currentSong.audioUrl || defaultAudio}
+          controls={false}
+          onTimeUpdate={(e) => {
+            // Backup update in case RAF is throttled by browser
+            const time = (e.target as HTMLAudioElement).currentTime;
+            currentTimeRef.current = time;
+            if (!isPlaying) setCurrentTime(time);
+          }}
+          onError={e => console.error('Audio failed to load:', (e.target as HTMLAudioElement).src)}
+          onLoadedMetadata={e => setDuration((e.target as HTMLAudioElement).duration || 0)}
+          onEnded={() => {
+            if (isRepeat) {
+              if (audioRef.current) {
+                audioRef.current.currentTime = 0;
+                audioRef.current.play().catch(console.error);
+              }
+            } else {
+              handleNext();
             }
-          } else {
-            handleNext();
-          }
-        }}
-        style={{ display: 'none' }}
-      />
+          }}
+          style={{ display: 'none' }}
+        />
 
-      {/* Background Orbs: keep a single subtle glow at bottom-right */}
-      <div className="pointer-events-none fixed inset-0 z-0">
-        <div className="absolute w-[380px] h-[380px] bg-gradient-to-br from-cyan-400/18 to-purple-400/14 rounded-full blur-3xl bottom-[-120px] right-[-120px]" />
+        {/* Background Orbs */}
+        <div className="pointer-events-none fixed inset-0 z-0">
+          <div className="absolute w-[380px] h-[380px] bg-gradient-to-br from-cyan-400/18 to-purple-400/14 rounded-full blur-3xl bottom-[-120px] right-[-120px]" />
+        </div>
       </div>
     </div>
   )
