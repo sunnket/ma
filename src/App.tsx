@@ -910,8 +910,8 @@ function App() {
   const [userName] = useState('Sanket')
   const [chatMessage, setChatMessage] = useState('')
   const [messages, setMessages] = useState([
-    { id: 1, user: 'Sanket', text: 'Yo! Check out this transition at 1:45 🔥' },
-    { id: 2, user: 'Guest_248', text: 'Classic track! Synced and ready.' }
+    { id: 1, user: 'System', text: 'Welcome to the vibe zone! 🎧✨' },
+    { id: 2, user: 'Bot', text: 'Who’s picking the next banger? 👀' }
   ])
   const [isPartyMode, setIsPartyMode] = useState(false)
   const [isHost, setIsHost] = useState(false)
@@ -1316,12 +1316,11 @@ function App() {
               <div className="flex gap-2">
                 <button
                   onClick={() => {
-                    const link = window.location.protocol + '//' + window.location.host + '/?room=' + roomKey;
-                    navigator.clipboard.writeText(link);
+                    navigator.clipboard.writeText(roomKey);
                   }}
                   className="flex-1 h-8 bg-white/5 hover:bg-white/10 border border-white/10 rounded-lg text-[9px] font-bold tracking-tight"
                 >
-                  COPY LINK
+                  COPY CODE
                 </button>
                 <button
                   onClick={() => syncWithRoom()}
@@ -1337,9 +1336,6 @@ function App() {
 
       {/* 🔴 CENTER: LYRICS SECTION (CINEMATIC FOCUS) */}
       <section className="lyrics-section">
-        <div className="lyrics-header">
-          Vocal Stream • {isPlaying ? 'Synchronized' : 'Paused'}
-        </div>
         <div
           className="lyrics-container"
           ref={lyricsContainerRef}
