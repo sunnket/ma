@@ -33,14 +33,14 @@ io.on('connection', (socket) => {
             if (state.isPlaying) {
                 adjustedTime += (Date.now() - state.updatedAt) / 1000;
             }
-            socket.emit('room_state', { ...state, currentTime: adjustedTime, sentAt: Date.now() });
+            socket.emit('room_sync', { ...state, currentTime: adjustedTime, sentAt: Date.now() });
         }
     });
 
-    socket.on('sync_playback', (data) => {
+    socket.on('room_sync', (data) => {
         const state = { ...data, updatedAt: Date.now() };
         rooms.set(data.roomKey, state);
-        socket.to(data.roomKey).emit('playback_updated', { ...data, sentAt: Date.now() });
+        socket.to(data.roomKey).emit('room_sync', { ...data, sentAt: Date.now() });
     });
 
     socket.on('send_message', (data) => {

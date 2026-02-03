@@ -918,6 +918,7 @@ function App() {
     { id: 2, user: 'Guest_248', text: 'Classic track! Synced and ready.' }
   ])
   const [isPartyMode, setIsPartyMode] = useState(false)
+  const [isHost, setIsHost] = useState(false)
   const [roomKey, setRoomKey] = useState('')
   const [joinRoomKey, setJoinRoomKey] = useState('')
   const clockOffsetRef = useRef(0)
@@ -950,6 +951,7 @@ function App() {
         if (socket.connected) {
           setRoomKey(roomFromUrl.toUpperCase());
           setIsPartyMode(true);
+          setIsHost(false); // Guests are never the primary host
           socket.emit('join_room', roomFromUrl.toUpperCase());
           hasAutoJoined.current = true;
           console.log('🚀 Auto-Joined Transmission:', roomFromUrl);
@@ -961,94 +963,52 @@ function App() {
     }
   }, []);
 
+
   // Socket Connection & Listeners (Bulletproof Architecture)
   useEffect(() => {
     socket.connect();
 
-    // 1. Universal Atomic Sync (NTP Calibration)
-    const calibrate = () => {
-      if (socket.connected) {
-        socket.emit('ping_clock', { clientTimeSent: Date.now() });
-      }
-    };
+    // 🟢 GUEST SYNC ENGINE: Listen and adjust playbackRate
+    const handleSync = (data: any) => {
+      if (isHost || !audioRef.current) return;
 
-    socket.on('connect', () => {
-      calibrate();
-    });
-
-    socket.on('pong_clock', (data) => {
-      const travelTime = (Date.now() - (data.clientTimeSent || Date.now())) / 2;
-      const offset = (data.serverTime - travelTime) - Date.now();
-      clockOffsetRef.current = offset;
-    });
-
-    // 2. Phase-Locked Loop Sync (ZERO LATENCY + NO-ECHO)
-    socket.on('playback_updated', (data) => {
-      const isNewSong = data.songId !== currentSongIdRef.current;
-      if (isNewSong) {
+      if (data.songId !== currentSongIdRef.current) {
         const newSong = songs.find(s => s.id === data.songId);
         if (newSong) setCurrentSong(newSong);
       }
 
       const audio = audioRef.current;
-      if (audio) {
-        const serverNow = Date.now() + clockOffsetRef.current;
-        const packetAge = (serverNow - (data.sentAt || serverNow)) / 1000;
-        const targetTime = data.currentTime + (data.isPlaying ? packetAge : 0);
-        const drift = audio.currentTime - targetTime;
+      const targetTime = data.currentTime + (Date.now() - data.sentAt) / 1000;
+      const drift = audio.currentTime - targetTime;
 
-        // RULE 1: Hard Snap for large drifts (>0.5s) or song changes
-        if (isNewSong || Math.abs(drift) > 0.5 || data.isTrigger) {
-          audio.currentTime = targetTime;
-          audio.playbackRate = 1.0;
-        }
-        // RULE 2: Seamless Phase-Locking for small drifts (NO ECHO)
-        // Adjust playbackRate slightly (2%) to converge on Host
-        else if (Math.abs(drift) > 0.03) {
-          audio.playbackRate = drift > 0 ? 0.98 : 1.02;
-        }
-        else {
-          audio.playbackRate = 1.0;
-        }
-
-        if (data.isPlaying && audio.paused) audio.play().catch(() => { });
-        else if (!data.isPlaying && !audio.paused) audio.pause();
+      if (Math.abs(drift) > 1.2 || data.isTrigger) {
+        audio.currentTime = targetTime;
+        audio.playbackRate = 1.0;
+      } else if (Math.abs(drift) > 0.05) {
+        audio.playbackRate = drift > 0 ? 0.98 : 1.02;
+      } else {
+        audio.playbackRate = 1.0;
       }
-      setIsPlaying(data.isPlaying);
-    });
 
-    socket.on('room_state', (data) => {
-      const targetSong = songs.find(s => s.id === data.songId);
-      if (targetSong) {
-        setCurrentSong(targetSong);
-        const serverNow = Date.now() + clockOffsetRef.current;
-        const packetAge = (serverNow - (data.sentAt || serverNow)) / 1000;
-        const targetTime = data.currentTime + (data.isPlaying ? packetAge : 0);
-        setIsPlaying(data.isPlaying);
-        if (audioRef.current) {
-          audioRef.current.currentTime = targetTime;
-          if (data.isPlaying) audioRef.current.play().catch(() => { });
-        }
-      }
-    });
+      if (data.isPlaying && audio.paused) audio.play().catch(() => { });
+      if (!data.isPlaying && !audio.paused) audio.pause();
+    };
+
+    socket.on('room_sync', handleSync);
 
     socket.on('receive_message', (data) => {
       setMessages(prev => prev.some(m => m.id === data.id) ? prev : [...prev, data]);
     });
 
-    const calibrationInterval = setInterval(calibrate, 30000);
     const keepAlive = setInterval(() => socket.emit('heartbeat'), 25000);
 
     return () => {
-      socket.off('pong_clock');
-      socket.off('playback_updated');
-      socket.off('room_state');
+      socket.off('room_sync', handleSync);
       socket.off('receive_message');
-      clearInterval(calibrationInterval);
       clearInterval(keepAlive);
       socket.disconnect();
     };
-  }, []);
+  }, [isHost]);
 
   // Remove mock duration, use real audio duration
   const [duration, setDuration] = useState(0)
@@ -1173,34 +1133,29 @@ function App() {
   // 11. Modified syncWithRoom to ONLY emit on explicit user action
   // (Prevents the recursive "Time Loop" that causes lag)
   const syncWithRoom = (overrides = {}) => {
-    if (isPartyModeRef.current && roomKeyRef.current) {
+    if (isPartyMode && isHost && roomKey) {
       const audio = audioRef.current;
-      const state = {
-        roomKey: roomKeyRef.current,
+      socket.emit('room_sync', {
+        roomKey: roomKey,
         songId: currentSongIdRef.current,
         currentTime: audio ? audio.currentTime : currentTime,
         isPlaying: isPlayingRef.current,
-        sentAt: Date.now() + clockOffsetRef.current,
-        isTrigger: false,
+        sentAt: Date.now(),
         ...overrides
-      };
-      socket.emit('sync_playback', state);
+      });
     }
   };
 
-  // 12. Host-Only Precision Pulse (ZERO LAG)
-  // Ensures Guests stay phase-locked without feedback loops
+  // 🔥 HOST PULSE: Every 2 seconds
   useEffect(() => {
+    if (!isHost || !isPartyMode) return;
+
     const interval = setInterval(() => {
-      // ONLY the Host (the one who created the room) should broadcast
-      // For this simple version, we'll let the user who is 'Playing' lead
-      if (isPartyModeRef.current && isPlayingRef.current) {
-        syncWithRoom();
-      }
-    }, 3000);
+      syncWithRoom();
+    }, 2000);
 
     return () => clearInterval(interval);
-  }, []);
+  }, [isHost, isPartyMode, currentSong.id]);
 
   // Seek logic
   const handleProgressChange = (e: React.ChangeEvent<HTMLInputElement>) => {
@@ -1299,6 +1254,7 @@ function App() {
     const key = Math.random().toString(36).substring(2, 8).toUpperCase()
     setRoomKey(key)
     setIsPartyMode(true)
+    setIsHost(true)
     socket.emit('join_room', key)
   }
 
@@ -1307,8 +1263,9 @@ function App() {
     if (!joinRoomKey.trim()) return
     setRoomKey(joinRoomKey.toUpperCase())
     setIsPartyMode(true)
+    setIsHost(false)
     socket.emit('join_room', joinRoomKey.toUpperCase())
-    setMessages([]) // Clear local messages when joining a live session
+    setMessages([])
   }
 
   return (
