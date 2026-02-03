@@ -220,11 +220,10 @@ body {
 }
 
 .side-content {
-  width: 440px;
+  width: 480px;
   display: flex;
   flex-direction: column;
   gap: 16px;
-  max-height: 90vh;
 }
 
 .card {
@@ -391,12 +390,12 @@ body {
 
 .playlist {
   flex: 1;
-  max-height: 400px;
+  max-height: 500px;
   overflow-y: auto;
-  display: grid;
-  grid-template-columns: repeat(2, 1fr);
-  gap: 12px;
-  padding: 8px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 4px;
 }
 
 .playlist-item {
@@ -519,18 +518,18 @@ body {
   display: flex;
   flex-direction: row;
   align-items: center;
-  gap: 12px;
-  padding: 10px;
+  gap: 14px;
+  padding: 12px;
   border-radius: 12px;
-  background: rgba(255, 255, 255, 0.02);
-  border: 1px solid rgba(255, 255, 255, 0.04);
-  transition: all 0.3s ease;
+  background: rgba(255, 255, 255, 0.03);
+  border: 1px solid rgba(255, 255, 255, 0.05);
+  transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
   cursor: pointer;
 }
 
 .playlist-item img {
-  width: 44px;
-  height: 44px;
+  width: 52px;
+  height: 52px;
   border-radius: 8px;
   object-fit: cover;
 }
@@ -629,7 +628,7 @@ body {
 }
 
 .chat-container {
-  height: 480px;
+  height: 550px;
   display: flex;
   flex-direction: column;
   flex-shrink: 0;
