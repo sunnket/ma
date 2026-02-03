@@ -1381,18 +1381,12 @@ function App() {
         {/* Playlist Section */}
         <div className="playlist-section">
           <div className="panel-header-new">
-            <div className="flex items-center justify-between w-full">
-              <span className="text-[10px] font-black tracking-widest opacity-40 uppercase">Your Library</span>
-              <span className="text-[10px] opacity-30 font-bold">• {filteredSongs.length} Tracks</span>
-            </div>
-          </div>
-
-          <div className="search-bar-wrap">
-            <div className="search-input-box">
-              <Search size={14} className="opacity-20" />
+            <div className="flex items-center gap-2 w-full">
+              <Search size={14} className="opacity-40" />
               <input
                 type="text"
-                placeholder="Search in your library..."
+                placeholder="Search..."
+                className="bg-transparent border-none outline-none text-[11px] w-full placeholder:opacity-30 font-medium"
                 value={searchQuery}
                 onChange={(e) => setSearchQuery(e.target.value)}
               />
