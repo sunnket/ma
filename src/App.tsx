@@ -904,7 +904,6 @@ function App() {
   const [isMuted, setIsMuted] = useState(false)
   const [isShuffle, setIsShuffle] = useState(false)
   const [isRepeat, setIsRepeat] = useState(false)
-  const [showPlaylist, setShowPlaylist] = useState(true)
   const [activeLyricIndex, setActiveLyricIndex] = useState(-1)
   const [isHoveringLyrics, setIsHoveringLyrics] = useState(false)
   const [searchQuery] = useState('')
