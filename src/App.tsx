@@ -1258,12 +1258,12 @@ function App() {
 
   return (
     <div className="app-container">
-      {/* 🔴 LEFT: PLAYER SECTION */}
+      {/* 🔴 LEFT: PLAYER SECTION (VERTICALLY CENTERED) */}
       <section className="player-section">
         <div className="album-card">
           {currentSong.cover === defaultCover ? (
-            <div className="art-placeholder">
-              <div className="inner-square" />
+            <div className="flex items-center justify-center h-full w-full bg-gradient-to-br from-white/10 to-transparent">
+              <div className="w-1/3 h-1/3 rounded-2xl bg-white/5 shadow-inner" />
             </div>
           ) : (
             <img src={currentSong.cover} alt={currentSong.album} />
@@ -1275,60 +1275,58 @@ function App() {
           <p>{currentSong.artist} • {currentSong.album}</p>
         </div>
 
-        <div style={{ height: '40px' }} />
-
-        <div className="party-badge glass">
+        <div className="party-badge">
           {!isPartyMode ? (
-            <div className="flex flex-col gap-2 w-full">
+            <div className="flex flex-col gap-3">
               <button
                 onClick={createRoom}
-                className="w-full flex items-center justify-center gap-2 py-2 bg-white/10 hover:bg-white/20 rounded-lg transition-all text-xs font-bold"
+                className="w-full h-9 flex items-center justify-center gap-2 bg-white text-black hover:bg-white/90 rounded-lg transition-all text-[11px] font-extrabold uppercase tracking-tight"
               >
-                <Users size={14} /> CREATE PARTY
+                <Users size={14} /> Create Party
               </button>
               <div className="flex gap-2">
                 <input
                   type="text"
-                  placeholder="ROOM KEY"
-                  className="bg-white/5 border border-white/10 rounded-lg px-3 py-2 text-[10px] w-full outline-none"
+                  placeholder="ROOM CODE"
+                  className="bg-white/5 border border-white/10 rounded-lg px-3 h-8 text-[10px] w-full outline-none font-bold placeholder:text-white/20"
                   value={joinRoomKey}
-                  onChange={(e) => setJoinRoomKey(e.target.value)}
+                  onChange={(e) => setJoinRoomKey(e.target.value.toUpperCase())}
                 />
                 <button
                   onClick={handleJoinRoom}
-                  className="px-3 bg-white/20 rounded-lg text-[10px] font-bold"
+                  className="px-4 bg-white/10 hover:bg-white/20 border border-white/10 rounded-lg text-[10px] font-bold transition-all"
                 >
                   JOIN
                 </button>
               </div>
             </div>
           ) : (
-            <div className="flex flex-col gap-2 w-full">
+            <div className="flex flex-col gap-3">
               <div className="flex items-center justify-between">
                 <div className="flex items-center gap-2">
-                  <div className="status-dot animate-pulse" />
-                  <span className="text-[10px] font-bold tracking-widest">{roomKey}</span>
+                  <div className="w-2 h-2 rounded-full bg-green-500 animate-pulse shadow-[0_0_8px_#22c55e]" />
+                  <span className="text-[11px] font-black tracking-widest">{roomKey}</span>
                 </div>
                 <button
                   onClick={() => setIsPartyMode(false)}
-                  className="text-[10px] opacity-40 hover:opacity-100"
+                  className="text-[10px] font-bold opacity-30 hover:opacity-100 uppercase tracking-tighter"
                 >
-                  QUIT
+                  Disconnect
                 </button>
               </div>
-              <div className="flex gap-1">
+              <div className="flex gap-2">
                 <button
                   onClick={() => {
                     const link = window.location.protocol + '//' + window.location.host + '/?room=' + roomKey;
                     navigator.clipboard.writeText(link);
                   }}
-                  className="flex-1 py-1.5 bg-white/5 hover:bg-white/10 rounded text-[9px] font-bold"
+                  className="flex-1 h-8 bg-white/5 hover:bg-white/10 border border-white/10 rounded-lg text-[9px] font-bold tracking-tight"
                 >
                   COPY LINK
                 </button>
                 <button
                   onClick={() => syncWithRoom()}
-                  className="flex-1 py-1.5 bg-white/5 hover:bg-white/10 rounded text-[9px] font-bold"
+                  className="flex-1 h-8 bg-white/5 hover:bg-white/10 border border-white/10 rounded-lg text-[9px] font-bold tracking-tight"
                 >
                   RE-SYNC
                 </button>
@@ -1338,9 +1336,11 @@ function App() {
         </div>
       </section>
 
-      {/* 🔴 CENTER: LYRICS SECTION */}
+      {/* 🔴 CENTER: LYRICS SECTION (CINEMATIC FOCUS) */}
       <section className="lyrics-section">
-        <div className="lyrics-header">VOCAL SYNC INTERFACE • {isPlaying ? 'LIVE' : 'IDLE'}</div>
+        <div className="lyrics-header">
+          Vocal Stream • {isPlaying ? 'Synchronized' : 'Paused'}
+        </div>
         <div
           className="lyrics-container"
           ref={lyricsContainerRef}
@@ -1354,13 +1354,14 @@ function App() {
                 <div
                   key={index}
                   className={`lyrics-line ${isActive ? 'active' : ''}`}
-                  style={isActive && currentSong.lyricColor ? { color: currentSong.lyricColor, textShadow: `0 0 40px ${currentSong.lyricColor}66` } : {}}
+                  style={isActive && currentSong.lyricColor ? { color: currentSong.lyricColor, textShadow: `0 0 40px ${currentSong.lyricColor}44` } : {}}
                   onClick={() => {
                     if (audioRef.current) {
-                      audioRef.current.currentTime = line.time;
-                      setCurrentTime(line.time);
+                      const t = line.time;
+                      audioRef.current.currentTime = t;
+                      setCurrentTime(t);
                       setIsPlaying(true);
-                      syncWithRoom({ currentTime: line.time, isPlaying: true, isTrigger: true });
+                      syncWithRoom({ currentTime: t, isPlaying: true, isTrigger: true });
                     }
                   }}
                 >
@@ -1369,21 +1370,21 @@ function App() {
               );
             })
           ) : (
-            <div className="h-full flex items-center justify-center opacity-20 italic">
-              No lyrics signal captured...
+            <div className="h-full flex items-center justify-center opacity-10 text-xl font-medium italic">
+              Awaiting transmission...
             </div>
           )}
         </div>
       </section>
 
-      {/* 🔴 RIGHT: SIDE PANEL (PLAYLIST & CHAT) */}
+      {/* 🔴 RIGHT: SIDEBAR (COMPACT DENSITY) */}
       <aside className="side-panel">
-        {/* Playlist Section (Collapsible) */}
+        {/* Playlist Section */}
         <div className={`playlist-section ${!showPlaylist ? 'collapsed' : ''}`}>
-          <div className="flex items-center justify-between p-4 border-b border-white/5">
-            <span className="text-[10px] font-bold tracking-widest opacity-40 uppercase">Library</span>
-            <button onClick={() => setShowPlaylist(false)} className="opacity-40 hover:opacity-100">
-              <Search size={14} />
+          <div className="panel-header">
+            <span>Library</span>
+            <button onClick={() => setShowPlaylist(!showPlaylist)} className="hover:opacity-100 transition-opacity">
+              <Search size={14} className="opacity-40" />
             </button>
           </div>
           <div className="playlist-list">
@@ -1404,31 +1405,31 @@ function App() {
           </div>
         </div>
 
-        {/* Chat Section (Expands if Playlist collapsed) */}
-        <div className={`chat-section ${!showPlaylist ? 'expanded' : ''}`}>
-          <div className="flex items-center justify-between p-4 border-b border-white/5">
+        {/* Chat Section */}
+        <div className="chat-section">
+          <div className="panel-header">
             <div className="flex items-center gap-2">
-              <MessageSquare size={14} className="opacity-40" />
-              <span className="text-[10px] font-bold tracking-widest opacity-40 uppercase">Live Chat</span>
+              <MessageSquare size={13} className="opacity-40" />
+              <span>Live Feed</span>
             </div>
             {!showPlaylist && (
-              <button onClick={() => setShowPlaylist(true)} className="text-[9px] font-bold opacity-40 hover:opacity-100">
-                SHOW LIBRARY
+              <button onClick={() => setShowPlaylist(true)} className="text-[9px] font-black opacity-30 hover:opacity-100 transition-opacity uppercase tracking-tighter">
+                Explore Library
               </button>
             )}
           </div>
           <div className="chat-messages" ref={chatRef}>
             {messages.map(m => (
-              <div key={m.id} className="flex flex-col gap-1">
-                <span className="text-[10px] font-bold opacity-30 uppercase">{m.user}</span>
-                <p className="text-xs opacity-80 leading-snug">{m.text}</p>
+              <div key={m.id} className="flex flex-col gap-0.5">
+                <span className="text-[10px] font-bold opacity-30 uppercase tracking-tight">{m.user}</span>
+                <p className="text-[13px] opacity-80 leading-snug">{m.text}</p>
               </div>
             ))}
           </div>
           <form onSubmit={handleSendMessage} className="chat-input-wrap">
             <input
               type="text"
-              placeholder="Broadcast message..."
+              placeholder="Signal your message..."
               value={chatMessage}
               onChange={(e) => setChatMessage(e.target.value)}
             />
@@ -1436,68 +1437,65 @@ function App() {
         </div>
       </aside>
 
-      {/* 🔴 BOTTOM: CONTROLS */}
+      {/* 🔴 BOTTOM: CONTROLS DOCK (MACOS STYLE) */}
       <footer className="bottom-controls">
-        <div className="controls-layout">
-          {/* Track Stats (Small view) */}
-          <div className="flex items-center gap-3">
-            <img src={currentSong.cover} className="w-10 h-10 rounded-md" alt="" />
-            <div className="overflow-hidden">
-              <div className="text-xs font-bold truncate">{currentSong.title}</div>
-              <div className="text-[10px] opacity-50 truncate">{currentSong.artist}</div>
-            </div>
+        {/* Left: Track Mini View */}
+        <div className="song-mini-info">
+          <img src={currentSong.cover} className="mini-cover" alt="" />
+          <div className="mini-text">
+            <h4>{currentSong.title}</h4>
+            <p>{currentSong.artist}</p>
+          </div>
+        </div>
+
+        {/* Center: Playback Core */}
+        <div className="playback-controls-center">
+          <div className="playback-buttons">
+            <Shuffle
+              size={15}
+              className={`control-btn-icon ${isShuffle ? 'active' : ''}`}
+              onClick={() => setIsShuffle(!isShuffle)}
+            />
+            <SkipBack size={22} className="control-btn-icon" onClick={handlePrevious} />
+            <button className="main-play-btn" onClick={handlePlayPause}>
+              {isPlaying ? <Pause size={20} fill="black" /> : <Play size={20} fill="black" className="ml-0.5" />}
+            </button>
+            <SkipForward size={22} className="control-btn-icon" onClick={handleNext} />
+            <Repeat
+              size={15}
+              className={`control-btn-icon ${isRepeat ? 'active' : ''}`}
+              onClick={() => setIsRepeat(!isRepeat)}
+            />
           </div>
 
-          {/* Center Playback */}
-          <div className="flex flex-col gap-2 items-center">
-            <div className="playback-controls">
-              <Shuffle
-                size={16}
-                className={`control-icon ${isShuffle ? 'active' : ''}`}
-                onClick={() => setIsShuffle(!isShuffle)}
-              />
-              <SkipBack size={20} className="control-icon" onClick={handlePrevious} />
-              <button className="play-btn" onClick={handlePlayPause}>
-                {isPlaying ? <Pause size={24} fill="black" /> : <Play size={24} fill="black" />}
-              </button>
-              <SkipForward size={20} className="control-icon" onClick={handleNext} />
-              <Repeat
-                size={16}
-                className={`control-icon ${isRepeat ? 'active' : ''}`}
-                onClick={() => setIsRepeat(!isRepeat)}
-              />
-            </div>
-            <div className="scrub-bar-container">
-              <span className="time-label text-right">{formatTime(currentTime)}</span>
-              <input
-                type="range"
-                min={0}
-                max={duration || 1}
-                step="0.01"
-                value={currentTime}
-                onChange={handleProgressChange}
-              />
-              <span className="time-label">{formatTime(duration)}</span>
-            </div>
+          <div className="scrub-bar-container">
+            <span className="time-label time-label-current">{formatTime(currentTime)}</span>
+            <input
+              type="range"
+              min={0}
+              max={duration || 1}
+              step="0.01"
+              value={currentTime}
+              onChange={handleProgressChange}
+            />
+            <span className="time-label">{formatTime(duration)}</span>
           </div>
+        </div>
 
-          {/* Volume / Other */}
-          <div className="flex items-center justify-end gap-3">
-            <Volume2 size={16} className="opacity-40" />
-            <div className="w-24">
-              <input
-                type="range"
-                min={0}
-                max={100}
-                value={isMuted ? 0 : volume}
-                onChange={handleVolumeChange}
-              />
-            </div>
-          </div>
+        {/* Right: Utils (Volume) */}
+        <div className="volume-section w-volume">
+          <Volume2 size={16} className="opacity-40" />
+          <input
+            type="range"
+            min={0}
+            max={100}
+            value={isMuted ? 0 : volume}
+            onChange={handleVolumeChange}
+          />
         </div>
       </footer>
 
-      {/* Audio Element Hidden */}
+      {/* 🟢 AUDIO CORE (MODAL-LESS) */}
       <audio
         ref={audioRef}
         src={currentSong.audioUrl || defaultAudio}
@@ -1507,7 +1505,7 @@ function App() {
           currentTimeRef.current = time;
           if (!isPlaying) setCurrentTime(time);
         }}
-        onError={e => console.error('Audio failed to load:', (e.target as HTMLAudioElement).src)}
+        onError={e => console.error('Audio stream failure:', (e.target as HTMLAudioElement).src)}
         onLoadedMetadata={e => setDuration((e.target as HTMLAudioElement).duration || 0)}
         onEnded={() => isRepeat ? (audioRef.current!.currentTime = 0, audioRef.current!.play()) : handleNext()}
         style={{ display: 'none' }}
