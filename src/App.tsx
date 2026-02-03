@@ -1380,10 +1380,10 @@ function App() {
       {/* 🔴 RIGHT: SIDEBAR (COMPACT DENSITY) */}
       <aside className="side-panel">
         {/* Playlist Section */}
-        <div className={`playlist-section ${!showPlaylist ? 'collapsed' : ''}`}>
+        <div className="playlist-section">
           <div className="panel-header">
             <span>Library</span>
-            <button onClick={() => setShowPlaylist(!showPlaylist)} className="hover:opacity-100 transition-opacity">
+            <button className="hover:opacity-100 transition-opacity cursor-default">
               <Search size={14} className="opacity-40" />
             </button>
           </div>
@@ -1412,11 +1412,6 @@ function App() {
               <MessageSquare size={13} className="opacity-40" />
               <span>Live Feed</span>
             </div>
-            {!showPlaylist && (
-              <button onClick={() => setShowPlaylist(true)} className="text-[9px] font-black opacity-30 hover:opacity-100 transition-opacity uppercase tracking-tighter">
-                Explore Library
-              </button>
-            )}
           </div>
           <div className="chat-messages" ref={chatRef}>
             {messages.map(m => (
