@@ -1566,23 +1566,14 @@ function App() {
                 <div
                   key={s.id}
                   onClick={() => handleSongSelect(s)}
-                  className={`playlist-item !flex !flex-col !items-center !gap-2 ${currentSong.id === s.id ? 'active' : ''}`}
+                  className={`playlist-item ${currentSong.id === s.id ? 'active' : ''}`}
                 >
-                  <div className="relative w-20 h-20 flex-shrink-0">
+                  <div className="relative w-11 h-11 flex-shrink-0">
                     <img src={s.cover} alt={s.title} className="w-full h-full rounded-lg object-cover" />
-                    {currentSong.id === s.id && isPlaying && (
-                      <div className="absolute inset-0 bg-black/40 rounded-lg flex items-center justify-center">
-                        <div className="flex gap-1 items-end h-3">
-                          <div className="w-1 bg-white animate-bounce" style={{ animationDuration: '0.5s' }} />
-                          <div className="w-1 bg-white animate-bounce" style={{ animationDuration: '0.8s' }} />
-                          <div className="w-1 bg-white animate-bounce" style={{ animationDuration: '0.6s' }} />
-                        </div>
-                      </div>
-                    )}
                   </div>
-                  <div className="w-full text-center pt-2">
-                    <div className="side-title truncate !text-[11px] !mb-1 !font-extrabold text-white">{s.title}</div>
-                    <div className="side-artist opacity-50 !text-[10px] truncate">{s.artist}</div>
+                  <div className="flex-1 min-w-0 text-left">
+                    <div className="side-title truncate text-[11px] font-bold text-white mb-0.5">{s.title}</div>
+                    <div className="side-artist opacity-40 text-[9px] truncate">{s.artist}</div>
                   </div>
                 </div>
               ))}

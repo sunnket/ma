@@ -202,12 +202,13 @@ body {
 }
 
 .player-shell {
-  width: min(1410px, 96vw);
+  width: min(1440px, 98vw);
   margin: 12px auto;
   display: flex;
-  gap: 16px;
-  align-items: stretch;
+  gap: 20px;
+  align-items: flex-start;
   justify-content: center;
+  padding-bottom: 40px;
 }
 
 .main-content {
@@ -219,12 +220,10 @@ body {
 }
 
 .side-content {
-  width: 520px;
+  width: 440px;
   display: flex;
   flex-direction: column;
-  gap: 12px;
-  position: sticky;
-  top: 12px;
+  gap: 16px;
 }
 
 .card {
@@ -391,10 +390,13 @@ body {
 }
 
 .playlist {
-  width: 45%;
-  max-height: 720px;
-  overflow: auto;
-  margin-left: 18px
+  flex: 1;
+  max-height: 400px;
+  overflow-y: auto;
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 12px;
+  padding: 8px;
 }
 
 .playlist-item {
@@ -514,21 +516,23 @@ body {
 }
 
 .playlist-item {
-  flex-shrink: 0;
-  width: 140px;
-  /* Slightly wider to fill space */
-  display: flex !important;
-  flex-direction: column !important;
-  align-items: center !important;
-  gap: 12px !important;
-  /* Increased gap to push text away from cover */
-  padding: 14px !important;
-  border-radius: 12px !important;
-  background: rgba(255, 255, 255, 0.02) !important;
-  border: 1px solid rgba(255, 255, 255, 0.04) !important;
-  transition: all 0.4s ease !important;
-  text-align: center;
-  overflow: visible !important;
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+  gap: 12px;
+  padding: 10px;
+  border-radius: 12px;
+  background: rgba(255, 255, 255, 0.02);
+  border: 1px solid rgba(255, 255, 255, 0.04);
+  transition: all 0.3s ease;
+  cursor: pointer;
+}
+
+.playlist-item img {
+  width: 44px;
+  height: 44px;
+  border-radius: 8px;
+  object-fit: cover;
 }
 
 .playlist-item:hover {
@@ -604,17 +608,12 @@ body {
   outline: none;
 }
 
-.playlist-container {
-  max-height: 380px;
-  display: flex;
-  flex-direction: column;
-  overflow: hidden;
-}
-
-.playlist {
-  flex: 1;
-  overflow-y: auto;
-  padding-right: 4px;
+/* Shared Scrollbar Theme */
+.playlist::-webkit-scrollbar,
+.chat-messages::-webkit-scrollbar,
+.chat-messages {
+  scrollbar-width: thin;
+  scrollbar-color: rgba(255, 255, 255, 0.1) transparent;
 }
 
 /* Custom Scrollbars */
@@ -629,9 +628,10 @@ body {
   border-radius: 10px;
 }
 
-/* Fix half-cut right-side visuals by allowing overflow visible */
-.player-shell {
-  overflow: hidden
+.chat-container {
+  height: 450px;
+  display: flex;
+  flex-direction: column;
 }
 
 /* Remove strong left RGB spotlight by default; keep subtle vignette */
