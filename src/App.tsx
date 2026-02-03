@@ -921,7 +921,6 @@ function App() {
   const [connectionStatus, setConnectionStatus] = useState<'CONNECTING' | 'CONNECTED' | 'DISCONNECTED'>('CONNECTING')
   const [roomKey, setRoomKey] = useState('')
   const [joinRoomKey, setJoinRoomKey] = useState('')
-  const clockOffsetRef = useRef(0)
   const audioRef = useRef<HTMLAudioElement | null>(null)
   const lyricsContainerRef = useRef<HTMLDivElement | null>(null)
   const chatRef = useRef<HTMLDivElement | null>(null)
@@ -1030,7 +1029,6 @@ function App() {
       socket.off('receive_message');
       socket.off('playback_updated');
       socket.off('room_state');
-      socket.off('receive_message');
       clearInterval(keepAlive);
       socket.disconnect();
     };
