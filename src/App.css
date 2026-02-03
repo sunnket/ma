@@ -202,7 +202,7 @@ body {
   margin: 12px auto;
   display: flex;
   gap: 20px;
-  align-items: flex-start;
+  align-items: stretch;
   justify-content: center;
   padding-bottom: 40px;
 }
@@ -568,6 +568,7 @@ body {
   display: flex;
   flex-direction: column;
   overflow: hidden;
+  margin-top: 4px;
 }
 
 .chat-header {
@@ -628,11 +629,6 @@ body {
   border-radius: 10px;
 }
 
-.chat-container {
-  height: 600px;
-  display: flex;
-  flex-direction: column;
-}
 
 /* Remove strong left RGB spotlight by default; keep subtle vignette */
 .pointer-events-none .absolute.w-\[600px\] {
