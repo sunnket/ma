@@ -1548,15 +1548,10 @@ function App() {
                   onClick={() => handleSongSelect(s)}
                   className={`playlist-item ${currentSong.id === s.id ? 'active' : ''}`}
                 >
-                  <div className="relative w-14 h-14 flex-shrink-0">
-                    <img src={s.cover} alt={s.title} className="w-full h-full rounded-lg object-cover" />
-                  </div>
-                  <div className="flex-1 min-w-0 text-left">
-                    <div className="side-title truncate text-[13px] font-bold text-white/90">{s.title}</div>
-                    <div className="side-artist opacity-40 text-[11px] truncate tracking-wide">{s.artist}</div>
-                  </div>
-                  <div className="text-[10px] text-white/20 font-mono italic pr-2">
-                    {s.duration}
+                  <img src={s.cover} alt={s.title} className="w-full h-full rounded-lg object-cover" />
+                  <div className="w-full text-center pt-2">
+                    <div className="side-title truncate !text-[11px] !mb-1 !font-extrabold text-white">{s.title}</div>
+                    <div className="side-artist opacity-50 !text-[10px] truncate">{s.artist}</div>
                   </div>
                 </div>
               ))}
