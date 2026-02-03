@@ -910,8 +910,7 @@ function App() {
   const [userName] = useState('Sanket')
   const [chatMessage, setChatMessage] = useState('')
   const [messages, setMessages] = useState([
-    { id: 1, user: 'System', text: 'Welcome to the vibe zone! 🎧✨' },
-    { id: 2, user: 'Bot', text: 'Who’s picking the next banger? 👀' }
+    { id: 1, user: 'Sanket', text: 'Music is the silence between the notes.' }
   ])
   const [isPartyMode, setIsPartyMode] = useState(false)
   const [isHost, setIsHost] = useState(false)
@@ -1205,6 +1204,38 @@ function App() {
     syncWithRoom({ songId: nextSong.id, currentTime: 0, isPlaying: true, isTrigger: true });
   }
 
+  const toggleShuffle = () => {
+    const newState = !isShuffle;
+    setIsShuffle(newState);
+    if (newState) setIsRepeat(false); // Mutually exclusive
+  }
+
+  const toggleRepeat = () => {
+    const newState = !isRepeat;
+    setIsRepeat(newState);
+    if (newState) setIsShuffle(false); // Mutually exclusive
+  }
+
+  // Keyboard Shortcuts
+  useEffect(() => {
+    const handleKeyDown = (e: KeyboardEvent) => {
+      // Ignore if user is typing in an input
+      if ((e.target as HTMLElement).tagName === 'INPUT' || (e.target as HTMLElement).tagName === 'TEXTAREA') return;
+
+      if (e.code === 'Space') {
+        e.preventDefault();
+        handlePlayPause();
+      } else if (e.code === 'ArrowLeft') {
+        handlePrevious();
+      } else if (e.code === 'ArrowRight') {
+        handleNext();
+      }
+    };
+
+    window.addEventListener('keydown', handleKeyDown);
+    return () => window.removeEventListener('keydown', handleKeyDown);
+  }, [isPlaying, isShuffle, isRepeat, currentSong]); // Dependencies for handlers
+
   const handleSongSelect = (song: Song) => {
     setCurrentSong(song)
     setCurrentTime(0)
@@ -1452,7 +1483,7 @@ function App() {
             <Shuffle
               size={15}
               className={`control-btn-icon ${isShuffle ? 'active' : ''}`}
-              onClick={() => setIsShuffle(!isShuffle)}
+              onClick={toggleShuffle}
             />
             <SkipBack size={22} className="control-btn-icon" onClick={handlePrevious} />
             <button className="main-play-btn" onClick={handlePlayPause}>
@@ -1462,7 +1493,7 @@ function App() {
             <Repeat
               size={15}
               className={`control-btn-icon ${isRepeat ? 'active' : ''}`}
-              onClick={() => setIsRepeat(!isRepeat)}
+              onClick={toggleRepeat}
             />
           </div>
 
