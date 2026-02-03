@@ -1380,32 +1380,39 @@ function App() {
       <aside className="side-panel">
         {/* Playlist Section */}
         <div className="playlist-section">
-          <div className="panel-header">
-            <span>Library</span>
-            <div className="flex items-center gap-2 bg-white/5 border border-white/10 rounded-md px-2 py-1">
-              <Search size={12} className="opacity-40" />
+          <div className="panel-header-new">
+            <div className="flex items-center justify-between w-full">
+              <span className="text-[10px] font-black tracking-widest opacity-40 uppercase">Your Library</span>
+              <span className="text-[10px] opacity-30 font-bold">• {filteredSongs.length} Tracks</span>
+            </div>
+          </div>
+
+          <div className="search-bar-wrap">
+            <div className="search-input-box">
+              <Search size={14} className="opacity-20" />
               <input
                 type="text"
-                placeholder="Search songs..."
-                className="bg-transparent border-none outline-none text-[10px] w-24 placeholder:opacity-30"
+                placeholder="Search in your library..."
                 value={searchQuery}
                 onChange={(e) => setSearchQuery(e.target.value)}
               />
             </div>
           </div>
-          <div className="playlist-list">
+
+          <div className="playlist-slider">
             {filteredSongs.map(s => (
               <div
                 key={s.id}
                 onClick={() => handleSongSelect(s)}
-                className={`playlist-row ${currentSong.id === s.id ? 'active' : ''}`}
+                className={`playlist-card ${currentSong.id === s.id ? 'active' : ''}`}
               >
-                <img src={s.cover} className="playlist-cover" alt="" />
-                <div className="playlist-info">
+                <div className="card-art-wrap">
+                  <img src={s.cover} alt="" />
+                </div>
+                <div className="card-info">
                   <h3>{s.title}</h3>
                   <p>{s.artist}</p>
                 </div>
-                <div className="playlist-duration">{s.duration}</div>
               </div>
             ))}
           </div>
