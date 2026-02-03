@@ -918,6 +918,7 @@ function App() {
     { id: 2, user: 'Guest_248', text: 'Classic track! Synced and ready.' }
   ])
   const [isPartyMode, setIsPartyMode] = useState(false)
+  const [connectionStatus, setConnectionStatus] = useState<'CONNECTING' | 'CONNECTED' | 'DISCONNECTED'>('CONNECTING')
   const [roomKey, setRoomKey] = useState('')
   const [joinRoomKey, setJoinRoomKey] = useState('')
   const clockOffsetRef = useRef(0)
@@ -965,7 +966,22 @@ function App() {
   useEffect(() => {
     socket.connect();
 
-    // 1. High-Speed Playback Sync
+    // 1. Connection Monitoring
+    socket.on('connect', () => {
+      setConnectionStatus('CONNECTED');
+      console.log('✅ Synchronized with Transmission Hive');
+    });
+
+    socket.on('disconnect', () => {
+      setConnectionStatus('DISCONNECTED');
+    });
+
+    socket.on('connect_error', (err) => {
+      setConnectionStatus('DISCONNECTED');
+      console.error('❌ Connection Leak:', err.message);
+    });
+
+    // 2. High-Speed Playback Sync
     socket.on('playback_updated', (data) => {
       const isNewSong = data.songId !== currentSongIdRef.current;
       if (isNewSong) {
@@ -975,16 +991,12 @@ function App() {
 
       const audio = audioRef.current;
       if (audio) {
-        // Simple accurate latency
         const latency = (Date.now() - (data.sentAt || Date.now())) / 1000;
         const adjustedTargetTime = data.currentTime + (data.isPlaying ? latency : 0);
-
-        // Standard 100ms threshold - tight but fair
         if (isNewSong || Math.abs(audio.currentTime - adjustedTargetTime) > 0.1) {
           audio.currentTime = adjustedTargetTime;
           setCurrentTime(adjustedTargetTime);
         }
-
         if (data.isPlaying && audio.paused) audio.play().catch(console.warn);
         else if (!data.isPlaying && !audio.paused) audio.pause();
       }
@@ -1272,7 +1284,15 @@ function App() {
   }
 
   return (
-    <div className="min-h-screen w-full flex items-center justify-center bg-[#030304] relative">
+    <div className="min-h-screen w-full flex flex-col items-center justify-center bg-[#030304] relative p-4">
+      {/* Dynamic Status bar */}
+      <div className="fixed top-4 right-4 flex items-center gap-2 px-3 py-1.5 rounded-full bg-white/5 border border-white/10 backdrop-blur-xl z-50">
+        <div className={`w-1.5 h-1.5 rounded-full animate-pulse ${connectionStatus === 'CONNECTED' ? 'bg-green-500' : 'bg-red-500'}`} />
+        <span className="text-[10px] font-bold tracking-widest text-white/40 uppercase">
+          Transmission: {connectionStatus}
+        </span>
+      </div>
+
       <div className="player-shell">
         {/* Left Column: Player & Lyrics */}
         <div className="main-content">
