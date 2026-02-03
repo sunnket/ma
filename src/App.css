@@ -189,7 +189,7 @@ body,
   grid-column: 3;
   grid-row: 1;
   display: grid;
-  grid-template-rows: 0.4fr 1.6fr;
+  grid-template-rows: minmax(0, 0.7fr) minmax(0, 1.3fr);
   border-left: 1px solid var(--border-glow);
   background: rgba(0, 0, 0, 0.2);
   backdrop-filter: blur(40px);
@@ -256,8 +256,8 @@ body,
 
 .playlist-card {
   flex: 0 0 auto;
-  width: 120px;
-  min-width: 120px;
+  width: 140px;
+  min-width: 140px;
   background: rgba(255, 255, 255, 0.02);
   border: 1px solid rgba(255, 255, 255, 0.04);
   border-radius: 16px;
@@ -283,7 +283,8 @@ body,
 
 .card-art-wrap {
   width: 100%;
-  height: 110px;
+  aspect-ratio: 1/1;
+  height: auto;
   /* Force height to prevent collapse */
   border-radius: 12px;
   overflow: hidden;
@@ -376,6 +377,18 @@ body,
   opacity: 0.4;
   text-align: right;
   font-variant-numeric: tabular-nums;
+}
+
+/* Chat Section Layout */
+.chat-section {
+  flex: 1;
+  overflow-y: hidden;
+  display: flex;
+  flex-direction: column;
+}
+
+.chat-section .panel-header {
+  flex-shrink: 0;
 }
 
 .chat-messages {
@@ -593,6 +606,8 @@ input[type="range"]:active::-webkit-slider-thumb {
   width: 140px;
   min-width: 140px;
   justify-content: center;
+  margin-top: 24px;
+  /* Push down to align with scrub bar */
 }
 
 /* Utiltity Icons */
