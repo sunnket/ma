@@ -1144,6 +1144,7 @@ function App() {
         currentTime: audio ? audio.currentTime : currentTime,
         isPlaying: isPlayingRef.current,
         sentAt: Date.now(),
+        isTrigger: false, // Default to passive update
         ...overrides
       };
       socket.emit('sync_playback', state);
@@ -1162,7 +1163,7 @@ function App() {
     if (audio) {
       audio.currentTime = value;
     }
-    syncWithRoom({ currentTime: value });
+    syncWithRoom({ currentTime: value, isTrigger: true });
   };
 
   const formatTime = (seconds: number) => {
@@ -1175,14 +1176,14 @@ function App() {
   const handlePlayPause = () => {
     const newPlaying = !isPlaying;
     setIsPlaying(newPlaying)
-    syncWithRoom({ isPlaying: newPlaying });
+    syncWithRoom({ isPlaying: newPlaying, isTrigger: true });
   }
 
   const handlePrevious = () => {
     if (currentTime > 3) {
       if (audioRef.current) audioRef.current.currentTime = 0;
       setCurrentTime(0);
-      syncWithRoom({ currentTime: 0 });
+      syncWithRoom({ currentTime: 0, isTrigger: true });
       return;
     }
     const currentIndex = songs.findIndex(s => s.id === currentSong.id)
@@ -1214,7 +1215,7 @@ function App() {
     setCurrentSong(song)
     setCurrentTime(0)
     setIsPlaying(true)
-    syncWithRoom({ songId: song.id, currentTime: 0, isPlaying: true });
+    syncWithRoom({ songId: song.id, currentTime: 0, isPlaying: true, isTrigger: true });
   }
 
   // Remove duplicate handleProgressChange
