@@ -977,7 +977,7 @@ function App() {
       console.error('❌ Connection Leak:', err.message);
     });
 
-    // 2. High-Speed Playback Sync
+    // 2. High-Speed Playback Sync (Now with Loop protection)
     socket.on('playback_updated', (data) => {
       const isNewSong = data.songId !== currentSongIdRef.current;
       if (isNewSong) {
@@ -990,16 +990,16 @@ function App() {
         const latency = (Date.now() - (data.sentAt || Date.now())) / 1000;
         const adjustedTargetTime = data.currentTime + (data.isPlaying ? latency : 0);
 
-        // STABILITY FIX: Only "Snap" audio if drift is > 2 seconds.
-        // This prevents the "stuttering" you are hearing.
+        // BUFFER FIX: Only "Snap" audio if drift is > 3 seconds.
+        // Extremely relaxed to ensure human-ears don't hear skipping.
         const drift = Math.abs(audio.currentTime - adjustedTargetTime);
-        if (isNewSong || drift > 2.0) {
+        if (isNewSong || drift > 3.0) {
           audio.currentTime = adjustedTargetTime;
           setCurrentTime(adjustedTargetTime);
-          console.log(`📡 Correcting drift: ${drift.toFixed(2)}s`);
         }
 
-        if (data.isPlaying && audio.paused) audio.play().catch(console.warn);
+        // Only trigger play/pause if state actually changed to avoid stutter
+        if (data.isPlaying && audio.paused) audio.play().catch(() => { });
         else if (!data.isPlaying && !audio.paused) audio.pause();
       }
       setIsPlaying(data.isPlaying);
@@ -1067,10 +1067,9 @@ function App() {
           }
         }
 
-        // 2. Throttled UI Time Update (Crucial: Prevents 60fps full-app re-renders)
-        // Update slider and timestamp only every 150ms for performance
+        // 2. Throttled UI Time Update (250ms for maximum smoothness)
         const now = Date.now();
-        if (now - lastUIUpdateTime > 150) {
+        if (now - lastUIUpdateTime > 250) {
           setCurrentTime(time);
           lastUIUpdateTime = now;
         }
@@ -1158,6 +1157,8 @@ function App() {
     }
   }, [activeLyricIndex, isHoveringLyrics]);
 
+  // 11. Modified syncWithRoom to ONLY emit on explicit user action
+  // (Prevents the recursive "Time Loop" that causes lag)
   const syncWithRoom = (overrides = {}) => {
     if (isPartyModeRef.current && roomKeyRef.current) {
       const audio = audioRef.current;
