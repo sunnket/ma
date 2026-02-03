@@ -918,7 +918,6 @@ function App() {
     { id: 2, user: 'Guest_248', text: 'Classic track! Synced and ready.' }
   ])
   const [isPartyMode, setIsPartyMode] = useState(false)
-  const [connectionStatus, setConnectionStatus] = useState<'CONNECTING' | 'CONNECTED' | 'DISCONNECTED'>('CONNECTING')
   const [roomKey, setRoomKey] = useState('')
   const [joinRoomKey, setJoinRoomKey] = useState('')
   const audioRef = useRef<HTMLAudioElement | null>(null)
@@ -967,16 +966,14 @@ function App() {
 
     // 1. Connection Monitoring
     socket.on('connect', () => {
-      setConnectionStatus('CONNECTED');
       console.log('✅ Synchronized with Transmission Hive');
     });
 
     socket.on('disconnect', () => {
-      setConnectionStatus('DISCONNECTED');
+      console.log('❌ Disconnected');
     });
 
     socket.on('connect_error', (err) => {
-      setConnectionStatus('DISCONNECTED');
       console.error('❌ Connection Leak:', err.message);
     });
 
