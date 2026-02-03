@@ -5,12 +5,10 @@ import {
   SkipBack,
   SkipForward,
   Volume2,
-  VolumeX,
   Repeat,
   Shuffle,
   Search,
   MessageSquare,
-  Send,
   Users,
 } from 'lucide-react'
 import './App.css'
@@ -909,9 +907,8 @@ function App() {
   const [showPlaylist, setShowPlaylist] = useState(true)
   const [activeLyricIndex, setActiveLyricIndex] = useState(-1)
   const [isHoveringLyrics, setIsHoveringLyrics] = useState(false)
-  const [searchQuery, setSearchQuery] = useState('')
-  const [userName, setUserName] = useState('Sanket')
-  const [isEditingName, setIsEditingName] = useState(false)
+  const [searchQuery] = useState('')
+  const [userName] = useState('Sanket')
   const [chatMessage, setChatMessage] = useState('')
   const [messages, setMessages] = useState([
     { id: 1, user: 'Sanket', text: 'Yo! Check out this transition at 1:45 🔥' },
@@ -1223,10 +1220,6 @@ function App() {
     setIsMuted(Number(e.target.value) === 0)
   }
 
-  const toggleMute = () => {
-    setIsMuted(!isMuted)
-  }
-
   const filteredSongs = songs.filter(s =>
     s.title.toLowerCase().includes(searchQuery.toLowerCase()) ||
     s.artist.toLowerCase().includes(searchQuery.toLowerCase())
@@ -1264,373 +1257,261 @@ function App() {
   }
 
   return (
-    <div className="min-h-screen w-full flex flex-col items-center justify-center bg-[#030304] relative p-4">
-      <div className="player-shell">
-        {/* Left Column: Player & Lyrics */}
-        <div className="main-content">
-          {/* Player Card */}
-          <div className="card flex gap-8">
-            <div>
-              <div className="art" style={{ width: 200, height: 200 }}>
-                {currentSong.cover === defaultCover ? (
-                  <div className="art-placeholder" style={{ borderRadius: 12 }}>
-                    <div className="inner-square" />
-                    <div className="shine" />
-                  </div>
-                ) : (
-                  <img src={currentSong.cover} alt={currentSong.album} style={{ width: '100%', height: '100%', objectFit: 'cover', borderRadius: 12 }} />
-                )}
-              </div>
+    <div className="app-container">
+      {/* 🔴 LEFT: PLAYER SECTION */}
+      <section className="player-section">
+        <div className="album-card">
+          {currentSong.cover === defaultCover ? (
+            <div className="art-placeholder">
+              <div className="inner-square" />
             </div>
-            <div style={{ flex: 1 }}>
-              <div className="track-info">
-                <h1>{currentSong.title}</h1>
-                <p>{currentSong.artist} · {currentSong.album}</p>
-              </div>
+          ) : (
+            <img src={currentSong.cover} alt={currentSong.album} />
+          )}
+        </div>
 
-              <div style={{ height: 18 }} />
+        <div className="player-info">
+          <h1>{currentSong.title}</h1>
+          <p>{currentSong.artist} • {currentSong.album}</p>
+        </div>
 
-              <div className="progress-wrap">
-                <span style={{ width: 44, textAlign: 'right', color: 'var(--muted)', fontSize: '11px' }}>{formatTime(currentTime)}</span>
-                <input
-                  type="range"
-                  min={0}
-                  max={duration || 1}
-                  step="0.01"
-                  value={currentTime}
-                  onChange={handleProgressChange}
-                />
-                <span style={{ width: 44, color: 'var(--muted)', fontSize: '11px' }}>{formatTime(duration)}</span>
-              </div>
+        <div style={{ height: '40px' }} />
 
-              <div style={{ height: 18 }} />
-
-              <div className="center-controls">
-                <div className="controls">
-                  <button
-                    onClick={() => setIsShuffle(!isShuffle)}
-                    title="Shuffle"
-                    className={`control-btn ${isShuffle ? 'active' : ''}`}
-                  >
-                    <Shuffle size={18} />
-                  </button>
-                  <button onClick={handlePrevious} title="Prev" className="control-btn"><SkipBack size={22} /></button>
-                  <button onClick={handlePlayPause} title={isPlaying ? 'Pause' : 'Play'} className="big-play">
-                    {isPlaying ? <Pause size={28} /> : <Play size={28} />}
-                  </button>
-                  <button onClick={handleNext} title="Next" className="control-btn"><SkipForward size={22} /></button>
-                  <button
-                    onClick={() => setIsRepeat(!isRepeat)}
-                    title="Repeat Current"
-                    className={`control-btn ${isRepeat ? 'active' : ''}`}
-                  >
-                    <Repeat size={18} />
-                  </button>
-                </div>
-                <div className="volume-row">
-                  <button onClick={toggleMute} className="text-white/60 hover:text-white">{isMuted || volume === 0 ? <VolumeX size={16} /> : <Volume2 size={16} />}</button>
-                  <input
-                    type="range"
-                    min={0}
-                    max={100}
-                    value={isMuted ? 0 : volume}
-                    onChange={handleVolumeChange}
-                  />
-                </div>
-              </div>
-
-              <div style={{ height: 14 }} />
-
-              <div className="flex items-center gap-4">
-                <button onClick={() => setShowPlaylist(s => !s)} className="text-[10px] uppercase tracking-widest font-bold opacity-40 hover:opacity-100 transition-opacity">
-                  {showPlaylist ? 'Hide' : 'Show'} Library
-                </button>
-                <div style={{ color: 'var(--muted)', fontSize: 11, fontWeight: 600 }}>{songs.length} TRACKS</div>
-              </div>
-            </div>
-          </div>
-
-          {/* Lyrics Card */}
-          <div className="card mt-4 flex flex-col">
-            <div className="flex items-center justify-between mb-4 border-b border-white/5 pb-4">
-              <span className="text-[10px] font-bold tracking-[0.2em] text-white/40 uppercase">Vocal Sync Interface</span>
-              <div className="flex items-center gap-2">
-                <div className={`w-2 h-2 rounded-full ${isPlaying ? 'bg-green-500 shadow-[0_0_10px_rgba(34,197,94,0.5)]' : 'bg-red-500'} animate-pulse`} />
-                <span className="text-[10px] text-white/40 font-mono">LATENCY: 12ms</span>
-              </div>
-            </div>
-            {currentSong.lyrics ? (
-              <div
-                className="lyrics-container h-[140px]"
-                ref={lyricsContainerRef}
-                onMouseEnter={() => setIsHoveringLyrics(true)}
-                onMouseLeave={() => setIsHoveringLyrics(false)}
+        <div className="party-badge glass">
+          {!isPartyMode ? (
+            <div className="flex flex-col gap-2 w-full">
+              <button
+                onClick={createRoom}
+                className="w-full flex items-center justify-center gap-2 py-2 bg-white/10 hover:bg-white/20 rounded-lg transition-all text-xs font-bold"
               >
-                {currentSong.isSynced === false && (
-                  <div className="not-synced-note">TIMING DATA NOT SYNCED</div>
-                )}
-                {currentSong.lyrics.map((line, index) => {
-                  const isActive = index === activeLyricIndex;
-
-                  return (
-                    <span
-                      key={index}
-                      className={`lyrics-line ${isActive ? 'active' : ''}`}
-                      style={isActive && currentSong.lyricColor ? { color: currentSong.lyricColor, textShadow: `0 0 30px ${currentSong.lyricColor}80` } : {}}
-                      onClick={() => {
-                        if (audioRef.current) {
-                          audioRef.current.currentTime = line.time;
-                          setCurrentTime(line.time);
-                          setIsPlaying(true);
-                        }
-                      }}
-                    >
-                      {line.text}
-                    </span>
-                  );
-                })}
-              </div>
-            ) : (
-              <div className="flex items-center justify-center h-[200px] opacity-20 italic text-sm">
-                No signal detected for lyric stream...
-              </div>
-            )}
-          </div>
-
-          {/* Party Manager (Moved to Left) */}
-          <div className="card mt-4 !p-3.5">
-            {!isPartyMode ? (
-              <div className="flex flex-col gap-3">
+                <Users size={14} /> CREATE PARTY
+              </button>
+              <div className="flex gap-2">
+                <input
+                  type="text"
+                  placeholder="ROOM KEY"
+                  className="bg-white/5 border border-white/10 rounded-lg px-3 py-2 text-[10px] w-full outline-none"
+                  value={joinRoomKey}
+                  onChange={(e) => setJoinRoomKey(e.target.value)}
+                />
                 <button
-                  onClick={createRoom}
-                  className="w-full flex items-center justify-center gap-2 py-3 bg-white/5 hover:bg-white/10 border border-white/10 rounded-xl transition-all font-bold text-sm"
+                  onClick={handleJoinRoom}
+                  className="px-3 bg-white/20 rounded-lg text-[10px] font-bold"
                 >
-                  <Users size={16} /> Create Listening Party
+                  JOIN
                 </button>
+              </div>
+            </div>
+          ) : (
+            <div className="flex flex-col gap-2 w-full">
+              <div className="flex items-center justify-between">
+                <div className="flex items-center gap-2">
+                  <div className="status-dot animate-pulse" />
+                  <span className="text-[10px] font-bold tracking-widest">{roomKey}</span>
+                </div>
+                <button
+                  onClick={() => setIsPartyMode(false)}
+                  className="text-[10px] opacity-40 hover:opacity-100"
+                >
+                  QUIT
+                </button>
+              </div>
+              <div className="flex gap-1">
+                <button
+                  onClick={() => {
+                    const link = window.location.protocol + '//' + window.location.host + '/?room=' + roomKey;
+                    navigator.clipboard.writeText(link);
+                  }}
+                  className="flex-1 py-1.5 bg-white/5 hover:bg-white/10 rounded text-[9px] font-bold"
+                >
+                  COPY LINK
+                </button>
+                <button
+                  onClick={() => syncWithRoom()}
+                  className="flex-1 py-1.5 bg-white/5 hover:bg-white/10 rounded text-[9px] font-bold"
+                >
+                  RE-SYNC
+                </button>
+              </div>
+            </div>
+          )}
+        </div>
+      </section>
 
-                <div className="relative flex gap-2">
-                  <div className="flex-1 relative">
-                    <input
-                      type="text"
-                      placeholder="ENTER ROOM KEY..."
-                      className="w-full bg-white/5 border border-white/10 rounded-xl px-4 py-3 text-xs font-bold tracking-widest outline-none focus:border-white/20 transition-all"
-                      value={joinRoomKey}
-                      onChange={(e) => setJoinRoomKey(e.target.value)}
-                    />
-                  </div>
-                  <button
-                    onClick={handleJoinRoom}
-                    className="px-6 bg-white/10 hover:bg-white/20 border border-white/10 rounded-xl transition-all font-bold text-xs uppercase tracking-widest"
-                  >
-                    Join
-                  </button>
+      {/* 🔴 CENTER: LYRICS SECTION */}
+      <section className="lyrics-section">
+        <div className="lyrics-header">VOCAL SYNC INTERFACE • {isPlaying ? 'LIVE' : 'IDLE'}</div>
+        <div
+          className="lyrics-container"
+          ref={lyricsContainerRef}
+          onMouseEnter={() => setIsHoveringLyrics(true)}
+          onMouseLeave={() => setIsHoveringLyrics(false)}
+        >
+          {currentSong.lyrics ? (
+            currentSong.lyrics.map((line, index) => {
+              const isActive = index === activeLyricIndex;
+              return (
+                <div
+                  key={index}
+                  className={`lyrics-line ${isActive ? 'active' : ''}`}
+                  style={isActive && currentSong.lyricColor ? { color: currentSong.lyricColor, textShadow: `0 0 40px ${currentSong.lyricColor}66` } : {}}
+                  onClick={() => {
+                    if (audioRef.current) {
+                      audioRef.current.currentTime = line.time;
+                      setCurrentTime(line.time);
+                      setIsPlaying(true);
+                      syncWithRoom({ currentTime: line.time, isPlaying: true, isTrigger: true });
+                    }
+                  }}
+                >
+                  {line.text}
                 </div>
+              );
+            })
+          ) : (
+            <div className="h-full flex items-center justify-center opacity-20 italic">
+              No lyrics signal captured...
+            </div>
+          )}
+        </div>
+      </section>
+
+      {/* 🔴 RIGHT: SIDE PANEL (PLAYLIST & CHAT) */}
+      <aside className="side-panel">
+        {/* Playlist Section (Collapsible) */}
+        <div className={`playlist-section ${!showPlaylist ? 'collapsed' : ''}`}>
+          <div className="flex items-center justify-between p-4 border-b border-white/5">
+            <span className="text-[10px] font-bold tracking-widest opacity-40 uppercase">Library</span>
+            <button onClick={() => setShowPlaylist(false)} className="opacity-40 hover:opacity-100">
+              <Search size={14} />
+            </button>
+          </div>
+          <div className="playlist-list">
+            {filteredSongs.map(s => (
+              <div
+                key={s.id}
+                onClick={() => handleSongSelect(s)}
+                className={`playlist-row ${currentSong.id === s.id ? 'active' : ''}`}
+              >
+                <img src={s.cover} className="playlist-cover" alt="" />
+                <div className="playlist-info">
+                  <h3>{s.title}</h3>
+                  <p>{s.artist}</p>
+                </div>
+                <div className="playlist-duration">{s.duration}</div>
               </div>
-            ) : (
-              <div className="flex flex-col gap-2">
-                <div className="flex items-center justify-between text-[11px] text-white/40 font-bold uppercase tracking-wider">
-                  <span>Party Room Active</span>
-                  <span className="text-green-500">Online</span>
-                </div>
-                <div className="bg-white/5 p-3 rounded-lg border border-white/10 flex items-center justify-between">
-                  <span className="font-mono text-base font-bold tracking-widest">{roomKey}</span>
-                  <div className="flex gap-2">
-                    <button
-                      onClick={() => {
-                        syncWithRoom();
-                        // Visual feedback for resync
-                        const btn = document.getElementById('resync-btn');
-                        if (btn) {
-                          const originalText = btn.innerText;
-                          btn.innerText = 'SYNCED!';
-                          btn.style.color = '#4ade80';
-                          setTimeout(() => {
-                            btn.innerText = originalText;
-                            btn.style.color = '';
-                          }, 1500);
-                        }
-                      }}
-                      id="resync-btn"
-                      className="text-[9px] bg-white/10 px-2 py-1 rounded hover:bg-white/20 uppercase font-bold text-white/60 transition-all"
-                    >
-                      Resync Party
-                    </button>
-                    <button
-                      onClick={() => {
-                        const link = window.location.protocol + '//' + window.location.host + '/?room=' + roomKey;
-                        navigator.clipboard.writeText(link);
-                        const btn = document.getElementById('link-btn');
-                        if (btn) {
-                          const originalText = btn.innerText;
-                          btn.innerText = 'LINK COPIED!';
-                          btn.style.color = '#4ade80';
-                          setTimeout(() => {
-                            btn.innerText = originalText;
-                            btn.style.color = '';
-                          }, 1500);
-                        }
-                      }}
-                      id="link-btn"
-                      className="text-[9px] bg-white/10 px-2 py-1 rounded hover:bg-white/20 uppercase font-bold text-white/60 transition-all"
-                    >
-                      Copy Link
-                    </button>
-                    <button
-                      onClick={() => {
-                        navigator.clipboard.writeText(roomKey);
-                        const btn = document.getElementById('copy-btn');
-                        if (btn) {
-                          const originalText = btn.innerText;
-                          btn.innerText = 'CODE COPIED!';
-                          btn.style.color = '#4ade80';
-                          setTimeout(() => {
-                            btn.innerText = originalText;
-                            btn.style.color = '';
-                          }, 1500);
-                        }
-                      }}
-                      id="copy-btn"
-                      className="text-[9px] bg-white/10 px-2 py-1 rounded hover:bg-white/20 uppercase font-bold text-white/60 transition-all"
-                    >
-                      Copy Code
-                    </button>
-                  </div>
-                </div>
-              </div>
+            ))}
+          </div>
+        </div>
+
+        {/* Chat Section (Expands if Playlist collapsed) */}
+        <div className={`chat-section ${!showPlaylist ? 'expanded' : ''}`}>
+          <div className="flex items-center justify-between p-4 border-b border-white/5">
+            <div className="flex items-center gap-2">
+              <MessageSquare size={14} className="opacity-40" />
+              <span className="text-[10px] font-bold tracking-widest opacity-40 uppercase">Live Chat</span>
+            </div>
+            {!showPlaylist && (
+              <button onClick={() => setShowPlaylist(true)} className="text-[9px] font-bold opacity-40 hover:opacity-100">
+                SHOW LIBRARY
+              </button>
             )}
           </div>
+          <div className="chat-messages" ref={chatRef}>
+            {messages.map(m => (
+              <div key={m.id} className="flex flex-col gap-1">
+                <span className="text-[10px] font-bold opacity-30 uppercase">{m.user}</span>
+                <p className="text-xs opacity-80 leading-snug">{m.text}</p>
+              </div>
+            ))}
+          </div>
+          <form onSubmit={handleSendMessage} className="chat-input-wrap">
+            <input
+              type="text"
+              placeholder="Broadcast message..."
+              value={chatMessage}
+              onChange={(e) => setChatMessage(e.target.value)}
+            />
+          </form>
         </div>
+      </aside>
 
-        {/* Right Column: Playlist & Wide Party Chat */}
-        <div className="side-content">
-
-          {/* Search & Library */}
-          <div className={`playlist-container card !p-3.5 transition-all duration-500 ${!showPlaylist ? 'opacity-0 h-0 !p-0 pointer-events-none overflow-hidden' : ''}`}>
-            <div className="search-container">
-              <div className="flex items-center justify-between mb-2">
-                <span className="text-[9px] font-bold tracking-widest text-white/30 uppercase">Your Library</span>
-                <div className="flex items-center gap-2">
-                  <div className="w-1 h-1 rounded-full bg-white/20" />
-                  <span className="text-[10px] text-white/20">{songs.length} Tracks</span>
-                </div>
-              </div>
-              <div className="relative">
-                <Search size={14} className="absolute left-3 top-1/2 -translate-y-1/2 text-white/20" />
-                <input
-                  type="text"
-                  placeholder="Search in your library..."
-                  className="search-input !pl-9 !text-xs !py-2"
-                  value={searchQuery}
-                  onChange={(e) => setSearchQuery(e.target.value)}
-                />
-              </div>
-            </div>
-
-            <div className="playlist">
-              {filteredSongs.map(s => (
-                <div
-                  key={s.id}
-                  onClick={() => handleSongSelect(s)}
-                  className={`playlist-item ${currentSong.id === s.id ? 'active' : ''}`}
-                >
-                  <img src={s.cover} alt={s.title} className="w-full h-full rounded-lg object-cover" />
-                  <div className="w-full text-center pt-2">
-                    <div className="side-title truncate !text-[11px] !mb-1 !font-extrabold text-white">{s.title}</div>
-                    <div className="side-artist opacity-50 !text-[10px] truncate">{s.artist}</div>
-                  </div>
-                </div>
-              ))}
-              {filteredSongs.length === 0 && (
-                <div className="text-center py-4 opacity-20 text-[10px]">No matches...</div>
-              )}
+      {/* 🔴 BOTTOM: CONTROLS */}
+      <footer className="bottom-controls">
+        <div className="controls-layout">
+          {/* Track Stats (Small view) */}
+          <div className="flex items-center gap-3">
+            <img src={currentSong.cover} className="w-10 h-10 rounded-md" alt="" />
+            <div className="overflow-hidden">
+              <div className="text-xs font-bold truncate">{currentSong.title}</div>
+              <div className="text-[10px] opacity-50 truncate">{currentSong.artist}</div>
             </div>
           </div>
 
-          {/* Live Chat Interface */}
-          <div className="chat-container card !p-0">
-            <div className="chat-header flex items-center gap-2">
-              <MessageSquare size={14} />
-              <span>LIVE TRANSMISSION</span>
+          {/* Center Playback */}
+          <div className="flex flex-col gap-2 items-center">
+            <div className="playback-controls">
+              <Shuffle
+                size={16}
+                className={`control-icon ${isShuffle ? 'active' : ''}`}
+                onClick={() => setIsShuffle(!isShuffle)}
+              />
+              <SkipBack size={20} className="control-icon" onClick={handlePrevious} />
+              <button className="play-btn" onClick={handlePlayPause}>
+                {isPlaying ? <Pause size={24} fill="black" /> : <Play size={24} fill="black" />}
+              </button>
+              <SkipForward size={20} className="control-icon" onClick={handleNext} />
+              <Repeat
+                size={16}
+                className={`control-icon ${isRepeat ? 'active' : ''}`}
+                onClick={() => setIsRepeat(!isRepeat)}
+              />
             </div>
-            <div className="chat-messages" ref={chatRef}>
-              {messages.map(m => {
-                const isMe = m.user === userName || m.user === 'Sanket'; // Support legacy/session names
-                return (
-                  <div key={m.id} className="flex flex-col gap-0.5">
-                    {isMe ? (
-                      isEditingName ? (
-                        <input
-                          autoFocus
-                          className="bg-white/5 border border-white/10 text-[10px] text-white/80 uppercase px-1 outline-none rounded w-fit mb-1"
-                          value={userName}
-                          onBlur={() => setIsEditingName(false)}
-                          onKeyDown={(e) => e.key === 'Enter' && setIsEditingName(false)}
-                          onChange={(e) => setUserName(e.target.value)}
-                        />
-                      ) : (
-                        <span
-                          onClick={() => setIsEditingName(true)}
-                          className="text-[10px] font-bold text-white/50 uppercase cursor-pointer hover:text-white/80 transition-colors"
-                        >
-                          {userName}
-                        </span>
-                      )
-                    ) : (
-                      <span className="text-[10px] font-bold text-white/30 uppercase">{m.user}</span>
-                    )}
-                    <p className="text-xs text-white/80 leading-snug">{m.text}</p>
-                  </div>
-                );
-              })}
+            <div className="scrub-bar-container">
+              <span className="time-label text-right">{formatTime(currentTime)}</span>
+              <input
+                type="range"
+                min={0}
+                max={duration || 1}
+                step="0.01"
+                value={currentTime}
+                onChange={handleProgressChange}
+              />
+              <span className="time-label">{formatTime(duration)}</span>
             </div>
-            <form onSubmit={handleSendMessage} className="chat-input-container">
-              <div className="relative">
-                <input
-                  type="text"
-                  placeholder="Broadcast message..."
-                  className="chat-input"
-                  value={chatMessage}
-                  onChange={(e) => setChatMessage(e.target.value)}
-                />
-                <button type="submit" className="absolute right-2 top-1/2 -translate-y-1/2 text-white/20 hover:text-white/60">
-                  <Send size={12} />
-                </button>
-              </div>
-            </form>
+          </div>
+
+          {/* Volume / Other */}
+          <div className="flex items-center justify-end gap-3">
+            <Volume2 size={16} className="opacity-40" />
+            <div className="w-24">
+              <input
+                type="range"
+                min={0}
+                max={100}
+                value={isMuted ? 0 : volume}
+                onChange={handleVolumeChange}
+              />
+            </div>
           </div>
         </div>
+      </footer>
 
-        {/* Audio Element */}
-        <audio
-          ref={audioRef}
-          src={currentSong.audioUrl || defaultAudio}
-          controls={false}
-          onTimeUpdate={(e) => {
-            // Backup update in case RAF is throttled by browser
-            const time = (e.target as HTMLAudioElement).currentTime;
-            currentTimeRef.current = time;
-            if (!isPlaying) setCurrentTime(time);
-          }}
-          onError={e => console.error('Audio failed to load:', (e.target as HTMLAudioElement).src)}
-          onLoadedMetadata={e => setDuration((e.target as HTMLAudioElement).duration || 0)}
-          onEnded={() => {
-            if (isRepeat) {
-              if (audioRef.current) {
-                audioRef.current.currentTime = 0;
-                audioRef.current.play().catch(console.error);
-              }
-            } else {
-              handleNext();
-            }
-          }}
-          style={{ display: 'none' }}
-        />
-
-        {/* Background Orbs */}
-        <div className="pointer-events-none fixed inset-0 z-0">
-          <div className="absolute w-[380px] h-[380px] bg-gradient-to-br from-cyan-400/18 to-purple-400/14 rounded-full blur-3xl bottom-[-120px] right-[-120px]" />
-        </div>
-      </div>
+      {/* Audio Element Hidden */}
+      <audio
+        ref={audioRef}
+        src={currentSong.audioUrl || defaultAudio}
+        controls={false}
+        onTimeUpdate={(e) => {
+          const time = (e.target as HTMLAudioElement).currentTime;
+          currentTimeRef.current = time;
+          if (!isPlaying) setCurrentTime(time);
+        }}
+        onError={e => console.error('Audio failed to load:', (e.target as HTMLAudioElement).src)}
+        onLoadedMetadata={e => setDuration((e.target as HTMLAudioElement).duration || 0)}
+        onEnded={() => isRepeat ? (audioRef.current!.currentTime = 0, audioRef.current!.play()) : handleNext()}
+        style={{ display: 'none' }}
+      />
     </div>
   )
 }
