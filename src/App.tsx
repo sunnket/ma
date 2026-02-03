@@ -920,6 +920,7 @@ function App() {
   const [isPartyMode, setIsPartyMode] = useState(false)
   const [roomKey, setRoomKey] = useState('')
   const [joinRoomKey, setJoinRoomKey] = useState('')
+  const clockOffsetRef = useRef(0)
   const audioRef = useRef<HTMLAudioElement | null>(null)
   const lyricsContainerRef = useRef<HTMLDivElement | null>(null)
   const chatRef = useRef<HTMLDivElement | null>(null)
@@ -964,17 +965,21 @@ function App() {
   useEffect(() => {
     socket.connect();
 
-    // 1. Connection Monitoring
+    // 1. Universal Atomic Sync (NTP Calibration)
+    const calibrate = () => {
+      if (socket.connected) {
+        socket.emit('ping_clock', { clientTimeSent: Date.now() });
+      }
+    };
+
     socket.on('connect', () => {
-      console.log('✅ Synchronized with Transmission Hive');
+      calibrate();
     });
 
-    socket.on('disconnect', () => {
-      console.log('❌ Disconnected');
-    });
-
-    socket.on('connect_error', (err) => {
-      console.error('❌ Connection Leak:', err.message);
+    socket.on('pong_clock', (data) => {
+      const travelTime = (Date.now() - (data.clientTimeSent || Date.now())) / 2;
+      const offset = (data.serverTime - travelTime) - Date.now();
+      clockOffsetRef.current = offset;
     });
 
     // 2. High-Speed Playback Sync (Now with Loop protection)
@@ -987,13 +992,14 @@ function App() {
 
       const audio = audioRef.current;
       if (audio) {
-        const latency = (Date.now() - (data.sentAt || Date.now())) / 1000;
-        const adjustedTargetTime = data.currentTime + (data.isPlaying ? latency : 0);
+        const serverNow = Date.now() + clockOffsetRef.current;
+        const packetAge = (serverNow - (data.sentAt || serverNow)) / 1000;
+        const adjustedTargetTime = data.currentTime + (data.isPlaying ? packetAge : 0);
 
         // BUFFER FIX: Only "Snap" audio if drift is > 3 seconds.
         // Extremely relaxed to ensure human-ears don't hear skipping.
         const drift = Math.abs(audio.currentTime - adjustedTargetTime);
-        if (isNewSong || drift > 3.0) {
+        if (isNewSong || drift > 0.5) {
           audio.currentTime = adjustedTargetTime;
           setCurrentTime(adjustedTargetTime);
         }
@@ -1009,13 +1015,14 @@ function App() {
       const targetSong = songs.find(s => s.id === data.songId);
       if (targetSong) {
         setCurrentSong(targetSong);
-        const latency = (Date.now() - (data.sentAt || Date.now())) / 1000;
-        const adjustedTime = data.currentTime + (data.isPlaying ? latency : 0);
+        const serverNow = Date.now() + clockOffsetRef.current;
+        const packetAge = (serverNow - (data.sentAt || serverNow)) / 1000;
+        const adjustedTime = data.currentTime + (data.isPlaying ? packetAge : 0);
         setCurrentTime(adjustedTime);
         setIsPlaying(data.isPlaying);
         if (audioRef.current) {
           audioRef.current.currentTime = adjustedTime;
-          if (data.isPlaying) audioRef.current.play().catch(console.warn);
+          if (data.isPlaying) audioRef.current.play().catch(() => { });
         }
       }
     });
@@ -1026,12 +1033,15 @@ function App() {
 
     const keepAlive = setInterval(() => socket.emit('heartbeat'), 25000);
 
+    const calibrationInterval = setInterval(calibrate, 30000);
+
     return () => {
       socket.off('connect');
-      socket.off('pong_clock'); // This listener was removed, but keeping off call for safety if it was ever attached elsewhere.
+      socket.off('pong_clock');
       socket.off('receive_message');
       socket.off('playback_updated');
       socket.off('room_state');
+      clearInterval(calibrationInterval);
       clearInterval(keepAlive);
       socket.disconnect();
     };
@@ -1167,7 +1177,7 @@ function App() {
         songId: currentSongIdRef.current,
         currentTime: audio ? audio.currentTime : currentTime,
         isPlaying: isPlayingRef.current,
-        sentAt: Date.now(),
+        sentAt: Date.now() + clockOffsetRef.current,
         ...overrides
       };
       socket.emit('sync_playback', state);
