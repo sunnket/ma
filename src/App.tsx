@@ -1458,7 +1458,7 @@ function App() {
               onClick={() => setIsShuffle(!isShuffle)}
             />
             <SkipBack size={22} className="control-btn-icon" onClick={handlePrevious} />
-            <button className="main-play-btn" onClick={handlePlayPause} style={{ marginTop: '4px' }}>
+            <button className="main-play-btn" onClick={handlePlayPause}>
               {isPlaying ? <Pause size={20} fill="black" /> : <Play size={20} fill="black" />}
             </button>
             <SkipForward size={22} className="control-btn-icon" onClick={handleNext} />
