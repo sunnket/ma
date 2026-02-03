@@ -1039,14 +1039,15 @@ function App() {
     let animationFrameId: number;
     let lastLyricUpdateIndex = -1;
 
+    let lastUIUpdateTime = 0;
+
     const tick = () => {
       const audio = audioRef.current;
       if (audio && isPlaying) {
         const time = audio.currentTime;
         currentTimeRef.current = time;
 
-        // 1. Efficient Lyrics Detection (No parent re-render)
-        setCurrentTime(time);
+        // 1. Efficient Lyrics Detection (Fast check, but only update state when line changes)
         const lyrics = currentSong.lyrics;
         if (lyrics) {
           const newIndex = lyrics.findIndex((line, i) => {
@@ -1056,8 +1057,16 @@ function App() {
 
           if (newIndex !== -1 && newIndex !== lastLyricUpdateIndex) {
             lastLyricUpdateIndex = newIndex;
-            setActiveLyricIndex(newIndex); // Only re-renders lyrics component
+            setActiveLyricIndex(newIndex);
           }
+        }
+
+        // 2. Throttled UI Time Update (Crucial: Prevents 60fps full-app re-renders)
+        // Update slider and timestamp only every 150ms for performance
+        const now = Date.now();
+        if (now - lastUIUpdateTime > 150) {
+          setCurrentTime(time);
+          lastUIUpdateTime = now;
         }
 
         animationFrameId = requestAnimationFrame(tick);
