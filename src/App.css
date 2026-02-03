@@ -168,7 +168,7 @@ body,
   margin: 0 auto;
   text-align: center;
   transform: scale(0.96);
-  filter: blur(1.5px);
+  filter: blur(0.5px);
 }
 
 .lyrics-line:hover {
