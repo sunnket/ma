@@ -965,30 +965,7 @@ function App() {
   useEffect(() => {
     socket.connect();
 
-    // 1. Universal Atomic Sync (NTP Calibration)
-    const calibrate = () => {
-      if (socket.connected) {
-        socket.emit('ping_clock', { clientTimeSent: Date.now() });
-      }
-    };
-
-    socket.on('connect', () => {
-      console.log('📡 Terminal Linked to Transmission Frequency');
-      calibrate();
-    });
-
-    socket.on('pong_clock', (data) => {
-      const travelTime = (Date.now() - (data.clientTimeSent || Date.now())) / 2;
-      const offset = (data.serverTime - travelTime) - Date.now();
-      clockOffsetRef.current = offset;
-    });
-
-    // 2. Chat Persistence
-    socket.on('receive_message', (data) => {
-      setMessages(prev => prev.some(m => m.id === data.id) ? prev : [...prev, data]);
-    });
-
-    // 3. Ultra-Precision Playback Sync
+    // 1. High-Speed Playback Sync
     socket.on('playback_updated', (data) => {
       const isNewSong = data.songId !== currentSongIdRef.current;
       if (isNewSong) {
@@ -998,17 +975,14 @@ function App() {
 
       const audio = audioRef.current;
       if (audio) {
-        // ATOMIC MATH: Calculate exact server-now to find true packet age
-        const serverNow = Date.now() + clockOffsetRef.current;
-        const packetAge = (serverNow - (data.sentAt || serverNow)) / 1000;
-        const adjustedTargetTime = data.currentTime + (data.isPlaying ? packetAge : 0);
+        // Simple accurate latency
+        const latency = (Date.now() - (data.sentAt || Date.now())) / 1000;
+        const adjustedTargetTime = data.currentTime + (data.isPlaying ? latency : 0);
 
-        // Sync Threshold: 100ms for stable deployment
-        const diff = Math.abs(audio.currentTime - adjustedTargetTime);
-        if (isNewSong || diff > 0.1) {
+        // Standard 100ms threshold - tight but fair
+        if (isNewSong || Math.abs(audio.currentTime - adjustedTargetTime) > 0.1) {
           audio.currentTime = adjustedTargetTime;
           setCurrentTime(adjustedTargetTime);
-          console.log(`🎯 Synced (Drift: ${diff.toFixed(3)}s)`);
         }
 
         if (data.isPlaying && audio.paused) audio.play().catch(console.warn);
@@ -1021,13 +995,10 @@ function App() {
       const targetSong = songs.find(s => s.id === data.songId);
       if (targetSong) {
         setCurrentSong(targetSong);
-        const serverNow = Date.now() + clockOffsetRef.current;
-        const packetAge = (serverNow - (data.sentAt || serverNow)) / 1000;
-        const adjustedTime = data.currentTime + (data.isPlaying ? packetAge : 0);
-
+        const latency = (Date.now() - (data.sentAt || Date.now())) / 1000;
+        const adjustedTime = data.currentTime + (data.isPlaying ? latency : 0);
         setCurrentTime(adjustedTime);
         setIsPlaying(data.isPlaying);
-
         if (audioRef.current) {
           audioRef.current.currentTime = adjustedTime;
           if (data.isPlaying) audioRef.current.play().catch(console.warn);
@@ -1035,17 +1006,19 @@ function App() {
       }
     });
 
-    // 4. Persistence Pulses (Handle Render Sleep & Jitter)
-    const calibrationInterval = setInterval(calibrate, 30000); // Recalibrate clock every 30s
-    const keepAlive = setInterval(() => socket.emit('heartbeat'), 45000); // Prevent Render spin-down
+    socket.on('receive_message', (data) => {
+      setMessages(prev => prev.some(m => m.id === data.id) ? prev : [...prev, data]);
+    });
+
+    const keepAlive = setInterval(() => socket.emit('heartbeat'), 25000);
 
     return () => {
       socket.off('connect');
-      socket.off('pong_clock');
+      socket.off('pong_clock'); // This listener was removed, but keeping off call for safety if it was ever attached elsewhere.
       socket.off('receive_message');
       socket.off('playback_updated');
       socket.off('room_state');
-      clearInterval(calibrationInterval);
+      socket.off('receive_message');
       clearInterval(keepAlive);
       socket.disconnect();
     };
@@ -1171,7 +1144,7 @@ function App() {
         songId: currentSongIdRef.current,
         currentTime: audio ? audio.currentTime : currentTime,
         isPlaying: isPlayingRef.current,
-        sentAt: Date.now() + clockOffsetRef.current, // BROADCAST IN GLOBAL SERVER TIME
+        sentAt: Date.now(),
         ...overrides
       };
       socket.emit('sync_playback', state);

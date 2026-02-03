@@ -224,16 +224,16 @@ body {
   display: flex;
   flex-direction: column;
   gap: 16px;
+  max-height: 90vh;
 }
 
 .card {
-  background: rgba(15, 16, 18, 0.4);
-  border: 1px solid rgba(255, 255, 255, 0.06);
+  background: rgba(15, 16, 18, 0.7);
+  border: 1px solid rgba(255, 255, 255, 0.1);
   border-radius: 12px;
   padding: 14px;
-  box-shadow: 0 20px 60px rgba(0, 0, 0, 0.4);
-  backdrop-filter: blur(20px);
-  transition: all 0.5s ease;
+  box-shadow: 0 20px 60px rgba(0, 0, 0, 0.5);
+  backdrop-filter: blur(40px);
 }
 
 .card:hover,
@@ -629,9 +629,10 @@ body {
 }
 
 .chat-container {
-  height: 450px;
+  height: 480px;
   display: flex;
   flex-direction: column;
+  flex-shrink: 0;
 }
 
 /* Remove strong left RGB spotlight by default; keep subtle vignette */
