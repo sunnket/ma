@@ -906,7 +906,7 @@ function App() {
   const [isRepeat, setIsRepeat] = useState(false)
   const [activeLyricIndex, setActiveLyricIndex] = useState(-1)
   const [isHoveringLyrics, setIsHoveringLyrics] = useState(false)
-  const [searchQuery] = useState('')
+  const [searchQuery, setSearchQuery] = useState('')
   const [userName] = useState('Sanket')
   const [chatMessage, setChatMessage] = useState('')
   const [messages, setMessages] = useState([
@@ -1382,9 +1382,16 @@ function App() {
         <div className="playlist-section">
           <div className="panel-header">
             <span>Library</span>
-            <button className="hover:opacity-100 transition-opacity cursor-default">
-              <Search size={14} className="opacity-40" />
-            </button>
+            <div className="flex items-center gap-2 bg-white/5 border border-white/10 rounded-md px-2 py-1">
+              <Search size={12} className="opacity-40" />
+              <input
+                type="text"
+                placeholder="Search songs..."
+                className="bg-transparent border-none outline-none text-[10px] w-24 placeholder:opacity-30"
+                value={searchQuery}
+                onChange={(e) => setSearchQuery(e.target.value)}
+              />
+            </div>
           </div>
           <div className="playlist-list">
             {filteredSongs.map(s => (
@@ -1451,8 +1458,8 @@ function App() {
               onClick={() => setIsShuffle(!isShuffle)}
             />
             <SkipBack size={22} className="control-btn-icon" onClick={handlePrevious} />
-            <button className="main-play-btn" onClick={handlePlayPause}>
-              {isPlaying ? <Pause size={20} fill="black" /> : <Play size={20} fill="black" className="ml-0.5" />}
+            <button className="main-play-btn" onClick={handlePlayPause} style={{ marginTop: '4px' }}>
+              {isPlaying ? <Pause size={20} fill="black" /> : <Play size={20} fill="black" />}
             </button>
             <SkipForward size={22} className="control-btn-icon" onClick={handleNext} />
             <Repeat
