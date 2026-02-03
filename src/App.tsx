@@ -921,7 +921,6 @@ function App() {
   const [isHost, setIsHost] = useState(false)
   const [roomKey, setRoomKey] = useState('')
   const [joinRoomKey, setJoinRoomKey] = useState('')
-  const clockOffsetRef = useRef(0)
   const audioRef = useRef<HTMLAudioElement | null>(null)
   const lyricsContainerRef = useRef<HTMLDivElement | null>(null)
   const chatRef = useRef<HTMLDivElement | null>(null)
@@ -931,13 +930,9 @@ function App() {
   // High-performance refs for socket listeners to avoid stale closures
   const currentSongIdRef = useRef(currentSong.id)
   const isPlayingRef = useRef(isPlaying)
-  const roomKeyRef = useRef(roomKey)
-  const isPartyModeRef = useRef(isPartyMode)
 
   useEffect(() => { currentSongIdRef.current = currentSong.id }, [currentSong.id])
   useEffect(() => { isPlayingRef.current = isPlaying }, [isPlaying])
-  useEffect(() => { roomKeyRef.current = roomKey }, [roomKey])
-  useEffect(() => { isPartyModeRef.current = isPartyMode }, [isPartyMode])
 
   // Handle URL Room Auto-Join
   const hasAutoJoined = useRef(false);
