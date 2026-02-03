@@ -965,10 +965,16 @@ function App() {
   useEffect(() => {
     socket.connect();
 
-    // 1. NTP Clock Calibration (Runs once on connect)
+    // 1. Universal Atomic Sync (NTP Calibration)
+    const calibrate = () => {
+      if (socket.connected) {
+        socket.emit('ping_clock', { clientTimeSent: Date.now() });
+      }
+    };
+
     socket.on('connect', () => {
       console.log('📡 Terminal Linked to Transmission Frequency');
-      socket.emit('ping_clock', { clientTimeSent: Date.now() });
+      calibrate();
     });
 
     socket.on('pong_clock', (data) => {
@@ -992,21 +998,21 @@ function App() {
 
       const audio = audioRef.current;
       if (audio) {
-        // Calculate network latency: (Now - When it was sent)
-        const latency = (Date.now() - (data.sentAt || Date.now())) / 1000;
-        const adjustedTargetTime = data.currentTime + (data.isPlaying ? latency : 0);
+        // ATOMIC MATH: Calculate exact server-now to find true packet age
+        const serverNow = Date.now() + clockOffsetRef.current;
+        const packetAge = (serverNow - (data.sentAt || serverNow)) / 1000;
+        const adjustedTargetTime = data.currentTime + (data.isPlaying ? packetAge : 0);
 
-        // Force jump if it's a new song OR if we drift by more than 50ms
-        if (isNewSong || Math.abs(audio.currentTime - adjustedTargetTime) > 0.05) {
+        // Sync Threshold: 100ms for stable deployment
+        const diff = Math.abs(audio.currentTime - adjustedTargetTime);
+        if (isNewSong || diff > 0.1) {
           audio.currentTime = adjustedTargetTime;
           setCurrentTime(adjustedTargetTime);
+          console.log(`🎯 Synced (Drift: ${diff.toFixed(3)}s)`);
         }
 
-        if (data.isPlaying && audio.paused) {
-          audio.play().catch(console.warn);
-        } else if (!data.isPlaying && !audio.paused) {
-          audio.pause();
-        }
+        if (data.isPlaying && audio.paused) audio.play().catch(console.warn);
+        else if (!data.isPlaying && !audio.paused) audio.pause();
       }
       setIsPlaying(data.isPlaying);
     });
@@ -1015,8 +1021,9 @@ function App() {
       const targetSong = songs.find(s => s.id === data.songId);
       if (targetSong) {
         setCurrentSong(targetSong);
-        const latency = (Date.now() - (data.sentAt || Date.now())) / 1000;
-        const adjustedTime = data.currentTime + (data.isPlaying ? latency : 0);
+        const serverNow = Date.now() + clockOffsetRef.current;
+        const packetAge = (serverNow - (data.sentAt || serverNow)) / 1000;
+        const adjustedTime = data.currentTime + (data.isPlaying ? packetAge : 0);
 
         setCurrentTime(adjustedTime);
         setIsPlaying(data.isPlaying);
@@ -1028,12 +1035,18 @@ function App() {
       }
     });
 
+    // 4. Persistence Pulses (Handle Render Sleep & Jitter)
+    const calibrationInterval = setInterval(calibrate, 30000); // Recalibrate clock every 30s
+    const keepAlive = setInterval(() => socket.emit('heartbeat'), 45000); // Prevent Render spin-down
+
     return () => {
       socket.off('connect');
       socket.off('pong_clock');
       socket.off('receive_message');
       socket.off('playback_updated');
       socket.off('room_state');
+      clearInterval(calibrationInterval);
+      clearInterval(keepAlive);
       socket.disconnect();
     };
   }, []); // TRAP: Dependency array MUST be empty to prevent reconnection loops
@@ -1158,7 +1171,7 @@ function App() {
         songId: currentSongIdRef.current,
         currentTime: audio ? audio.currentTime : currentTime,
         isPlaying: isPlayingRef.current,
-        sentAt: Date.now(),
+        sentAt: Date.now() + clockOffsetRef.current, // BROADCAST IN GLOBAL SERVER TIME
         ...overrides
       };
       socket.emit('sync_playback', state);

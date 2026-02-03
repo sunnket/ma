@@ -46,7 +46,13 @@ io.on('connection', (socket) => {
     socket.on('send_message', (data) => {
         io.to(data.roomKey).emit('receive_message', data);
     });
+
+    socket.on('heartbeat', () => {
+        // Just acknowledging to keep the connection active
+    });
 });
+
+app.get('/health', (req, res) => res.status(200).send('Precision Server Online'));
 
 const PORT = process.env.PORT || 3001;
 server.listen(PORT, () => console.log(`Precision Server @ ${PORT}`));
