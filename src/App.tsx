@@ -989,10 +989,16 @@ function App() {
       if (audio) {
         const latency = (Date.now() - (data.sentAt || Date.now())) / 1000;
         const adjustedTargetTime = data.currentTime + (data.isPlaying ? latency : 0);
-        if (isNewSong || Math.abs(audio.currentTime - adjustedTargetTime) > 0.1) {
+
+        // STABILITY FIX: Only "Snap" audio if drift is > 2 seconds.
+        // This prevents the "stuttering" you are hearing.
+        const drift = Math.abs(audio.currentTime - adjustedTargetTime);
+        if (isNewSong || drift > 2.0) {
           audio.currentTime = adjustedTargetTime;
           setCurrentTime(adjustedTargetTime);
+          console.log(`📡 Correcting drift: ${drift.toFixed(2)}s`);
         }
+
         if (data.isPlaying && audio.paused) audio.play().catch(console.warn);
         else if (!data.isPlaying && !audio.paused) audio.pause();
       }
