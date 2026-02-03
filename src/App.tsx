@@ -920,7 +920,6 @@ function App() {
   const [isPartyMode, setIsPartyMode] = useState(false)
   const [roomKey, setRoomKey] = useState('')
   const [joinRoomKey, setJoinRoomKey] = useState('')
-  const clockOffsetRef = useRef(0)
   const audioRef = useRef<HTMLAudioElement | null>(null)
   const lyricsContainerRef = useRef<HTMLDivElement | null>(null)
   const chatRef = useRef<HTMLDivElement | null>(null)
@@ -965,24 +964,7 @@ function App() {
   useEffect(() => {
     socket.connect();
 
-    // 1. Universal Atomic Sync (NTP Calibration)
-    const calibrate = () => {
-      if (socket.connected) {
-        socket.emit('ping_clock', { clientTimeSent: Date.now() });
-      }
-    };
-
-    socket.on('connect', () => {
-      calibrate();
-    });
-
-    socket.on('pong_clock', (data) => {
-      const travelTime = (Date.now() - (data.clientTimeSent || Date.now())) / 2;
-      const offset = (data.serverTime - travelTime) - Date.now();
-      clockOffsetRef.current = offset;
-    });
-
-    // 2. High-Speed Playback Sync (Now with Loop protection)
+    // Passive Sync: Only jumps if needed. No micro-adjustments.
     socket.on('playback_updated', (data) => {
       const isNewSong = data.songId !== currentSongIdRef.current;
       if (isNewSong) {
@@ -992,19 +974,12 @@ function App() {
 
       const audio = audioRef.current;
       if (audio) {
-        const serverNow = Date.now() + clockOffsetRef.current;
-        const packetAge = (serverNow - (data.sentAt || serverNow)) / 1000;
-        const adjustedTargetTime = data.currentTime + (data.isPlaying ? packetAge : 0);
-
-        // BUFFER FIX: Only "Snap" audio if drift is > 3 seconds.
-        // Extremely relaxed to ensure human-ears don't hear skipping.
-        const drift = Math.abs(audio.currentTime - adjustedTargetTime);
-        if (isNewSong || drift > 0.5) {
-          audio.currentTime = adjustedTargetTime;
-          setCurrentTime(adjustedTargetTime);
+        const drift = Math.abs(audio.currentTime - data.currentTime);
+        // Only seek if drift > 5 seconds or it's a new song
+        if (isNewSong || drift > 5.0) {
+          audio.currentTime = data.currentTime;
         }
 
-        // Only trigger play/pause if state actually changed to avoid stutter
         if (data.isPlaying && audio.paused) audio.play().catch(() => { });
         else if (!data.isPlaying && !audio.paused) audio.pause();
       }
@@ -1015,13 +990,9 @@ function App() {
       const targetSong = songs.find(s => s.id === data.songId);
       if (targetSong) {
         setCurrentSong(targetSong);
-        const serverNow = Date.now() + clockOffsetRef.current;
-        const packetAge = (serverNow - (data.sentAt || serverNow)) / 1000;
-        const adjustedTime = data.currentTime + (data.isPlaying ? packetAge : 0);
-        setCurrentTime(adjustedTime);
         setIsPlaying(data.isPlaying);
         if (audioRef.current) {
-          audioRef.current.currentTime = adjustedTime;
+          audioRef.current.currentTime = data.currentTime;
           if (data.isPlaying) audioRef.current.play().catch(() => { });
         }
       }
@@ -1033,19 +1004,14 @@ function App() {
 
     const keepAlive = setInterval(() => socket.emit('heartbeat'), 25000);
 
-    const calibrationInterval = setInterval(calibrate, 30000);
-
     return () => {
-      socket.off('connect');
-      socket.off('pong_clock');
-      socket.off('receive_message');
       socket.off('playback_updated');
       socket.off('room_state');
-      clearInterval(calibrationInterval);
+      socket.off('receive_message');
       clearInterval(keepAlive);
       socket.disconnect();
     };
-  }, []); // TRAP: Dependency array MUST be empty to prevent reconnection loops
+  }, []);
 
   // Remove mock duration, use real audio duration
   const [duration, setDuration] = useState(0)
@@ -1177,23 +1143,15 @@ function App() {
         songId: currentSongIdRef.current,
         currentTime: audio ? audio.currentTime : currentTime,
         isPlaying: isPlayingRef.current,
-        sentAt: Date.now() + clockOffsetRef.current,
+        sentAt: Date.now(),
         ...overrides
       };
       socket.emit('sync_playback', state);
     }
   };
 
-  // Periodic heartbeat to keep everyone in sync (Increased Frequency)
-  useEffect(() => {
-    const interval = setInterval(() => {
-      if (isPartyModeRef.current && isPlayingRef.current) {
-        syncWithRoom();
-      }
-    }, 2000); // Pulse every 2 seconds
-
-    return () => clearInterval(interval);
-  }, []);
+  // Sync will now only trigger on manual actions (Play/Pause/Seek)
+  // Heartbeat removed to fix the extreme audio lag/looping.
 
   // Seek logic
   const handleProgressChange = (e: React.ChangeEvent<HTMLInputElement>) => {
