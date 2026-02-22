@@ -1,0 +1,193 @@
+@import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap');
+
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@layer base {
+  :root {
+    --background: 240 10% 2%;
+    /* Deep Space */
+    --foreground: 0 0% 100%;
+
+    --card: 240 10% 4%;
+    --card-foreground: 0 0% 98%;
+
+    --primary: 270 90% 66%;
+    /* Electric Purple */
+    --secondary: 190 90% 50%;
+    /* Cyan */
+    --accent: 330 90% 60%;
+    /* Pink / Neon */
+
+    --radius: 1.5rem;
+    /* rounded-2xl */
+
+    /* Glass Tokens */
+    --glass-bg: rgba(0, 0, 0, 0.4);
+    --glass-border: rgba(255, 255, 255, 0.08);
+    --glass-shine: rgba(255, 255, 255, 0.15);
+  }
+}
+
+@layer base {
+  * {
+    @apply border-border;
+    cursor: default;
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+  }
+
+  html,
+  body {
+    height: 100%;
+    overflow: hidden;
+    background: #020205;
+    /* Solid base to prevent flickering */
+  }
+
+  body {
+    @apply text-foreground;
+    font-family: 'Inter', -apple-system, system-ui, sans-serif;
+  }
+
+  input,
+  button {
+    cursor: pointer;
+    outline: none !important;
+  }
+}
+
+@layer utilities {
+  .glass {
+    background: var(--glass-bg);
+    backdrop-filter: blur(24px) saturate(180%);
+    border: 1px solid var(--glass-border);
+    @apply rounded-2xl;
+  }
+
+  .glass-pill {
+    background: rgba(255, 255, 255, 0.05);
+    backdrop-filter: blur(12px);
+    border: 1px solid rgba(255, 255, 255, 0.1);
+    @apply rounded-full;
+  }
+
+  .glass-card {
+    background: rgba(255, 255, 255, 0.03);
+    backdrop-filter: blur(16px);
+    border: 1px solid rgba(255, 255, 255, 0.08);
+    @apply rounded-2xl transition-all duration-300;
+  }
+
+  .glass-card:hover {
+    background: rgba(255, 255, 255, 0.07);
+    border-color: rgba(255, 255, 255, 0.15);
+    box-shadow: 0 0 30px -10px rgba(168, 85, 247, 0.3);
+  }
+
+  .neon-glow {
+    box-shadow: 0 0 20px -5px var(--primary);
+  }
+
+  .text-neon {
+    background: linear-gradient(to bottom right, #a855f7, #ec4899, #3b82f6);
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+  }
+
+  .inner-shadow {
+    box-shadow: inset 0 2px 4px 0 rgba(255, 255, 255, 0.05);
+  }
+
+  /* Custom Scrollbar for Glass Panels */
+  .nano-scroll::-webkit-scrollbar {
+    width: 4px;
+  }
+
+  .nano-scroll::-webkit-scrollbar-track {
+    background: transparent;
+  }
+
+  .nano-scroll::-webkit-scrollbar-thumb {
+    background: rgba(255, 255, 255, 0.1);
+    border-radius: 10px;
+  }
+}
+
+/* ─── Cinematic Space Background ─── */
+.space-bg {
+  position: fixed;
+  inset: 0;
+  z-index: -10;
+  background:
+    radial-gradient(circle at 20% 30%, rgba(139, 92, 246, 0.15) 0%, transparent 50%),
+    radial-gradient(circle at 80% 70%, rgba(6, 182, 212, 0.15) 0%, transparent 50%),
+    radial-gradient(circle at 50% 50%, rgba(236, 72, 153, 0.05) 0%, transparent 70%),
+    #020205;
+}
+
+.star-field {
+  position: absolute;
+  inset: 0;
+  background-image: radial-gradient(1px 1px at 20px 30px, white, rgba(0, 0, 0, 0)),
+    radial-gradient(1.5px 1.5px at 100px 150px, rgba(255, 255, 255, 0.8), rgba(0, 0, 0, 0)),
+    radial-gradient(1px 1px at 300px 200px, white, rgba(0, 0, 0, 0));
+  background-repeat: repeat;
+  background-size: 400px 400px;
+  opacity: 0.1;
+  animation: slowOrbit 120s linear infinite;
+}
+
+@keyframes slowOrbit {
+  from {
+    transform: rotate(0deg) scale(1.2);
+  }
+
+  to {
+    transform: rotate(360deg) scale(1.2);
+  }
+}
+
+/* ─── Floating Orbs ─── */
+.orb {
+  position: absolute;
+  border-radius: 50%;
+  filter: blur(120px);
+  opacity: 0.35;
+  pointer-events: none;
+  animation: floatOrb 40s ease-in-out infinite;
+}
+
+.orb-p {
+  width: 500px;
+  height: 500px;
+  background: #8b5cf6;
+  top: -10%;
+  left: -5%;
+}
+
+.orb-c {
+  width: 600px;
+  height: 600px;
+  background: #06b6d4;
+  bottom: -10%;
+  right: -5%;
+  animation-delay: -10s;
+}
+
+@keyframes floatOrb {
+
+  0%,
+  100% {
+    transform: translate(0, 0) scale(1);
+  }
+
+  33% {
+    transform: translate(50px, 100px) scale(1.1);
+  }
+
+  66% {
+    transform: translate(-30px, -50px) scale(0.9);
+  }
+}

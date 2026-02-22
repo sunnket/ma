@@ -102,27 +102,6 @@ io.on('connection', (socket) => {
         socket.to(data.roomKey).emit('room_sync', { ...data, sentAt: Date.now() });
     });
 
-    // ─── Screen Share ──────────────────────────────────────
-    socket.on('screen_share_start', ({ roomKey }) => {
-        const state = getRoom(roomKey);
-        if (!state) return;
-        // Allow host OR delegated controller
-        if (state.hostSocketId !== socket.id && state.controllerId !== socket.id) return;
-
-        state.isScreenSharing = true;
-        io.to(roomKey).emit('screen_share_started', { hostId: socket.id });
-    });
-
-    socket.on('screen_share_stop', ({ roomKey }) => {
-        const state = getRoom(roomKey);
-        if (!state) return;
-        // Allow host OR delegated controller
-        if (state.hostSocketId !== socket.id && state.controllerId !== socket.id) return;
-
-        state.isScreenSharing = false;
-        io.to(roomKey).emit('screen_share_stopped');
-    });
-
     // ─── Control Delegation ────────────────────────────────
     socket.on('request_control', ({ roomKey, userId, userName }) => {
         const state = getRoom(roomKey);
@@ -203,7 +182,7 @@ io.on('connection', (socket) => {
 
     // ─── Chat ──────────────────────────────────────────────
     socket.on('send_message', (data) => {
-        io.to(data.roomKey).emit('receive_message', data);
+        socket.to(data.roomKey).emit('receive_message', data);
     });
 
     socket.on('send_reaction', (data) => {
@@ -211,6 +190,23 @@ io.on('connection', (socket) => {
     });
 
     // ─── WebRTC Signaling ──────────────────────────────────
+    socket.on('webrtc_signal', (data) => {
+        socket.to(data.roomKey).emit('webrtc_signal', {
+            signal: data.signal,
+            senderId: socket.id
+        });
+    });
+
+    socket.on('set_camera_filter', (data) => {
+        // data: { filterId, roomKey }
+        const roomKey = data.roomKey || socket.data.roomKey;
+        if (!roomKey) return;
+        socket.to(roomKey).emit('set_camera_filter', {
+            filterId: data.filterId,
+            userId: socket.id
+        });
+    });
+
     socket.on('webrtc_offer', (data) => {
         io.to(data.targetPeerId).emit('webrtc_offer', { fromPeerId: socket.id, sdp: data.sdp });
     });
